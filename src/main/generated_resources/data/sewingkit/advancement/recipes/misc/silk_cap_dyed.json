@@ -1,11 +1,11 @@
 {
   "parent": "minecraft:recipes/root",
   "criteria": {
-    "has_silk_socks": {
+    "has_silk_cap": {
       "conditions": {
         "items": [
           {
-            "items": "sewingkit:silk_socks"
+            "items": "sewingkit:silk_cap"
           }
         ]
       },
@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "minecraft:silk_socks_dyed"
+        "recipes": "sewingkit:silk_cap_dyed"
       },
       "trigger": "minecraft:recipe_unlocked"
     }
@@ -21,12 +21,12 @@
   "requirements": [
     [
       "has_the_recipe",
-      "has_silk_socks"
+      "has_silk_cap"
     ]
   ],
   "rewards": {
     "recipes": [
-      "minecraft:silk_socks_dyed"
+      "sewingkit:silk_cap_dyed"
     ]
   }
 }

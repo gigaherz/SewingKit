@@ -1,32 +1,32 @@
 {
   "parent": "minecraft:recipes/root",
   "criteria": {
-    "has_the_recipe": {
-      "conditions": {
-        "recipe": "minecraft:wool_pants_dyed"
-      },
-      "trigger": "minecraft:recipe_unlocked"
-    },
-    "has_wool_pants": {
+    "has_silk_pants": {
       "conditions": {
         "items": [
           {
-            "items": "sewingkit:wool_pants"
+            "items": "sewingkit:silk_pants"
           }
         ]
       },
       "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "sewingkit:silk_pants_dyed"
+      },
+      "trigger": "minecraft:recipe_unlocked"
     }
   },
   "requirements": [
     [
       "has_the_recipe",
-      "has_wool_pants"
+      "has_silk_pants"
     ]
   ],
   "rewards": {
     "recipes": [
-      "minecraft:wool_pants_dyed"
+      "sewingkit:silk_pants_dyed"
     ]
   }
 }

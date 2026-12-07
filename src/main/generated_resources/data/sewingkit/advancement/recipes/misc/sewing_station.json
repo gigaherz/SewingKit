@@ -3,7 +3,7 @@
   "criteria": {
     "has_the_recipe": {
       "conditions": {
-        "recipe": "sewingkit:sewing_station"
+        "recipes": "sewingkit:sewing_station"
       },
       "trigger": "minecraft:recipe_unlocked"
     },

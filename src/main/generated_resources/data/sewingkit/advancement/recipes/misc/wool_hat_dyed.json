@@ -1,32 +1,32 @@
 {
   "parent": "minecraft:recipes/root",
   "criteria": {
-    "has_silk_shirt": {
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "sewingkit:wool_hat_dyed"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    },
+    "has_wool_hat": {
       "conditions": {
         "items": [
           {
-            "items": "sewingkit:silk_shirt"
+            "items": "sewingkit:wool_hat"
           }
         ]
       },
       "trigger": "minecraft:inventory_changed"
-    },
-    "has_the_recipe": {
-      "conditions": {
-        "recipe": "minecraft:silk_shirt_dyed"
-      },
-      "trigger": "minecraft:recipe_unlocked"
     }
   },
   "requirements": [
     [
       "has_the_recipe",
-      "has_silk_shirt"
+      "has_wool_hat"
     ]
   ],
   "rewards": {
     "recipes": [
-      "minecraft:silk_shirt_dyed"
+      "sewingkit:wool_hat_dyed"
     ]
   }
 }

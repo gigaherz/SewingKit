@@ -28,6 +28,7 @@ import net.minecraft.data.PackOutput;
 import net.minecraft.data.loot.LootTableProvider;
 import net.minecraft.data.loot.LootTableSubProvider;
 import net.minecraft.data.loot.packs.VanillaBlockLoot;
+import net.minecraft.data.recipes.CustomCraftingRecipeBuilder;
 import net.minecraft.data.recipes.RecipeCategory;
 import net.minecraft.data.recipes.RecipeProvider;
 import net.minecraft.data.tags.TagsProvider;
@@ -35,13 +36,17 @@ import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.references.BlockItemIds;
 import net.minecraft.references.ItemIds;
 import net.minecraft.resources.Identifier;
-import net.minecraft.resources.RegistryDataLoader;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.Util;
 import net.minecraft.util.random.WeightedList;
-import net.minecraft.world.item.*;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStackTemplate;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.DyeRecipe;
+import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.equipment.EquipmentAsset;
 import net.minecraft.world.item.trading.TradeCost;
@@ -55,16 +60,15 @@ import net.minecraft.world.level.storage.loot.entries.LootItem;
 import net.minecraft.world.level.storage.loot.functions.*;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.predicates.AllOfCondition;
-import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 import net.minecraft.world.level.storage.loot.predicates.MatchBlock;
 import net.minecraft.world.level.storage.loot.predicates.MatchTool;
 import net.minecraft.world.level.storage.loot.providers.number.floats.ContextFloatProviders;
 import net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProviders;
 import net.neoforged.neoforge.common.Tags;
-import net.neoforged.neoforge.common.data.DatapackBuiltinEntriesProvider;
 import net.neoforged.neoforge.common.data.GlobalLootModifierProvider;
 import net.neoforged.neoforge.common.data.LanguageProvider;
 import net.neoforged.neoforge.common.loot.IGlobalLootModifier;
+import net.neoforged.neoforge.data.event.DatapackRegistryGatherer;
 import net.neoforged.neoforge.data.event.GatherDataEvent;
 import net.neoforged.neoforge.data.event.GatherDataRegistryEntriesEvent;
 import net.neoforged.neoforge.registries.DeferredItem;
@@ -90,18 +94,16 @@ public class SewingKitDataGen
         gen.addProvider(true, new BlockTagGen(gen.getPackOutput(), event.getReloadableLookupProvider()));
         gen.addProvider(true, new ItemTagGen(gen.getPackOutput(), event.getReloadableLookupProvider()));
 
-        var packGen = event.getDefaultPackGenerator();
-        packGen.createReloadableRegistryObjects(RegistryProvider.BUILDER, Set.of(SewingKitMod.MODID));
-
-        gen.addProvider(true, new VillagerTradeTagGen(gen.getPackOutput(), packGen.getReloadableLookupProvider()));
-        gen.addProvider(true, new LootModifiers(gen.getPackOutput(), packGen.getReloadableLookupProvider()));
+        gen.addProvider(true, new VillagerTradeTagGen(gen.getPackOutput(), event.getReloadableLookupProvider()));
+        gen.addProvider(true, new LootModifiers(gen.getPackOutput(), event.getReloadableLookupProvider()));
     }
 
     public static void gatherRegistryData(GatherDataRegistryEntriesEvent event)
     {
-        event.gatherFor(SewingKitMod.MODID)
-                .add(Registries.LOOT_TABLE, Loot.create())
+        var gatherer = event.gatherFor(SewingKitMod.MODID);
+        gatherer.add(Registries.LOOT_TABLE, Loot.create())
                 .recipe(Recipes::new);
+        VillagerTradesGen.gather(gatherer);
     }
 
     public static class Lang extends LanguageProvider
@@ -296,8 +298,6 @@ public class SewingKitDataGen
         @Override
         protected void buildRecipes()
         {
-            var items = BuiltInRegistries.ITEM;
-
             shaped(RecipeCategory.MISC, SewingKitMod.FILE.get())
                     .pattern("  I")
                     .pattern(" I ")
@@ -495,6 +495,16 @@ public class SewingKitDataGen
             dyedItem(SewingKitMod.SILK_PANTS.get(), "dyed_armor");
             dyedItem(SewingKitMod.SILK_SOCKS.get(), "dyed_armor");
         }
+
+        protected void dyedItem(Item target, String group) {
+            CustomCraftingRecipeBuilder.customCrafting(
+                            RecipeCategory.MISC,
+                            (commonInfo, bookInfo) -> new DyeRecipe(commonInfo, bookInfo, Ingredient.of(target), this.tag(ItemTags.DYES), new ItemStackTemplate(target))
+                    )
+                    .unlockedBy(getHasName(target), this.has(target))
+                    .group(group)
+                    .save(this.output, ResourceKey.create(Registries.RECIPE, SewingKitMod.location(getItemName(target) + "_dyed")));
+        }
     }
 
     private static class Loot
@@ -677,55 +687,44 @@ public class SewingKitDataGen
         protected void addTags(HolderLookup.Provider lookup)
         {
             // Level 1
-            var level1 = tag(RegistryProvider.TAILOR_LEVEL_1);
+            var level1 = tag(VillagerTradesGen.TAILOR_LEVEL_1);
             level1.add(
-                    RegistryProvider.EMERALD_WOOL_PANTS,
-                    RegistryProvider.EMERALD_WOOL_HAT,
-                    RegistryProvider.STRING_EMERALD);
-            for(var value : RegistryProvider.DYE_EMERALD_LIST.values())
+                    VillagerTradesGen.EMERALD_WOOL_PANTS,
+                    VillagerTradesGen.EMERALD_WOOL_HAT,
+                    VillagerTradesGen.STRING_EMERALD);
+            for(var value : VillagerTradesGen.DYE_EMERALD_LIST.values())
             {
                 level1.add(value);
             }
             // Level 2
-            tag(RegistryProvider.TAILOR_LEVEL_2).add(
-                    RegistryProvider.EMERALD_WOOL_SHOES,
-                    RegistryProvider.EMERALD_WOOL_SHIRT,
-                    RegistryProvider.LEATHER_STRIP_EMERALD,
-                    RegistryProvider.EMERALD_COMMON_PATTERN);
+            tag(VillagerTradesGen.TAILOR_LEVEL_2).add(
+                    VillagerTradesGen.EMERALD_WOOL_SHOES,
+                    VillagerTradesGen.EMERALD_WOOL_SHIRT,
+                    VillagerTradesGen.LEATHER_STRIP_EMERALD,
+                    VillagerTradesGen.EMERALD_COMMON_PATTERN);
             // Level 3
-            tag(RegistryProvider.TAILOR_LEVEL_3).add(
-                    RegistryProvider.EMERALD_SILK_SHIRT,
-                    RegistryProvider.EMERALD_SILK_SOCKS,
-                    RegistryProvider.EMERALD_UNCOMMON_PATTERN,
-                    RegistryProvider.WOOL_TRIM_EMERALD,
-                    RegistryProvider.WOOL_ROLL_EMERALD);
+            tag(VillagerTradesGen.TAILOR_LEVEL_3).add(
+                    VillagerTradesGen.EMERALD_SILK_SHIRT,
+                    VillagerTradesGen.EMERALD_SILK_SOCKS,
+                    VillagerTradesGen.EMERALD_UNCOMMON_PATTERN,
+                    VillagerTradesGen.WOOL_TRIM_EMERALD,
+                    VillagerTradesGen.WOOL_ROLL_EMERALD);
             // Level 4
-            tag(RegistryProvider.TAILOR_LEVEL_4).add(
-                    RegistryProvider.EMERALD_SILK_PANTS,
-                    RegistryProvider.EMERALD_SILK_CAP,
-                    RegistryProvider.EMERALD_RARE_PATTERN
+            tag(VillagerTradesGen.TAILOR_LEVEL_4).add(
+                    VillagerTradesGen.EMERALD_SILK_PANTS,
+                    VillagerTradesGen.EMERALD_SILK_CAP,
+                    VillagerTradesGen.EMERALD_RARE_PATTERN
             );
             // Level 5
-            tag(RegistryProvider.TAILOR_LEVEL_5).add(
-                    RegistryProvider.SILK_CLOTH_EMERALD,
-                    RegistryProvider.EMERALD_LEGENDARY_PATTERN
+            tag(VillagerTradesGen.TAILOR_LEVEL_5).add(
+                    VillagerTradesGen.SILK_CLOTH_EMERALD,
+                    VillagerTradesGen.EMERALD_LEGENDARY_PATTERN
             );
         }
     }
 
-    public static class RegistryProvider extends DatapackBuiltinEntriesProvider
+    public static class VillagerTradesGen
     {
-        public RegistryProvider(PackOutput output, Collection<RegistryDataLoader.RegistryData<?>> registryData, CompletableFuture<RegistrySetBuilder.PatchedRegistries> lookupProvider)
-        {
-            super(output, "Datapack registries", registryData, lookupProvider, Set.of(SewingKitMod.MODID));
-        }
-
-        @Override
-        public String getName()
-        {
-            return "Datapack registries";
-        }
-
         // Tags
         public static final TagKey<VillagerTrade> TAILOR_LEVEL_1 = tag(Registries.VILLAGER_TRADE, "trades_level_1");
         public static final TagKey<VillagerTrade> TAILOR_LEVEL_2 = tag(Registries.VILLAGER_TRADE, "trades_level_2");
@@ -779,47 +778,50 @@ public class SewingKitDataGen
         public static final ResourceKey<VillagerTrade> EMERALD_LEGENDARY_PATTERN = key(Registries.VILLAGER_TRADE, "tailor/5/emerald_legendary_pattern");
         public static final ResourceKey<VillagerTrade> SILK_CLOTH_EMERALD = key(Registries.VILLAGER_TRADE, "tailor/5/silk_cloth_emerald");
 
-        public static final RegistrySetBuilder BUILDER = new RegistrySetBuilder()
-                .add(Registries.TRADE_SET, context -> {
-                    context.register(SewingKitMod.TAILOR_LEVEL_1, new TradeSet(holderSet(context, TAILOR_LEVEL_1), ContextIntProviders.exactly(2), false, Optional.empty()));
-                    context.register(SewingKitMod.TAILOR_LEVEL_2, new TradeSet(holderSet(context, TAILOR_LEVEL_2), ContextIntProviders.exactly(2), false, Optional.empty()));
-                    context.register(SewingKitMod.TAILOR_LEVEL_3, new TradeSet(holderSet(context, TAILOR_LEVEL_3), ContextIntProviders.exactly(2), false, Optional.empty()));
-                    context.register(SewingKitMod.TAILOR_LEVEL_4, new TradeSet(holderSet(context, TAILOR_LEVEL_4), ContextIntProviders.exactly(2), false, Optional.empty()));
-                    context.register(SewingKitMod.TAILOR_LEVEL_5, new TradeSet(holderSet(context, TAILOR_LEVEL_5), ContextIntProviders.exactly(2), false, Optional.empty()));
-                })
-                .add(Registries.VILLAGER_TRADE, context -> {
-                    HolderGetter<Item> items = context.lookup(Registries.ITEM);
-                    // Level 1
-                    context.register(EMERALD_WOOL_PANTS, makeDyedItemTrade(items, SewingKitMod.WOOL_PANTS, 3));
-                    context.register(EMERALD_WOOL_HAT, makeDyedItemTrade(items, SewingKitMod.WOOL_HAT, 3));
-                    context.register(STRING_EMERALD, buyItem(Items.STRING, 16));
-                    for(var entry : DYE_EMERALD_LIST.entrySet())
-                    {
-                        context.register(entry.getValue(), new VillagerTrade(
-                                new TradeCost(entry.getKey(), ContextIntProviders.between(5,9)), Optional.empty(), new ItemStackTemplate(Items.EMERALD),
-                                ContextIntProviders.exactly(16), ContextIntProviders.exactly(2), ContextFloatProviders.exactly(0.05f),
-                                Optional.empty(), Optional.empty(), Optional.empty()));
-                    }
-                    // Level 2
-                    context.register(EMERALD_WOOL_SHOES, makeDyedItemTrade(items, SewingKitMod.WOOL_SHOES, 3));
-                    context.register(EMERALD_WOOL_SHIRT, makeDyedItemTrade(items, SewingKitMod.WOOL_SHIRT, 5));
-                    context.register(EMERALD_COMMON_PATTERN, sellItem(SewingKitMod.COMMON_PATTERN, 5));
-                    context.register(LEATHER_STRIP_EMERALD, buyItem(SewingKitMod.LEATHER_STRIP, 2));
-                    context.register(LEATHER_SHEET_EMERALD, buyItem(SewingKitMod.LEATHER_SHEET, 2));
-                    // Level 3
-                    context.register(EMERALD_UNCOMMON_PATTERN, sellItem(SewingKitMod.UNCOMMON_PATTERN, 9));
-                    context.register(WOOL_TRIM_EMERALD, sellItem(SewingKitMod.WOOL_TRIM, 8));
-                    context.register(WOOL_ROLL_EMERALD, sellItem(SewingKitMod.WOOL_ROLL, 4));
-                    context.register(EMERALD_SILK_SOCKS, makeDyedItemTrade(items, SewingKitMod.SILK_SOCKS, 3));
-                    context.register(EMERALD_SILK_SHIRT, makeDyedItemTrade(items, SewingKitMod.SILK_SHIRT, 5));
-                    // Level 4
-                    context.register(EMERALD_RARE_PATTERN, sellItem(SewingKitMod.RARE_PATTERN, 9));
-                    context.register(EMERALD_SILK_PANTS, makeDyedItemTrade(items, SewingKitMod.SILK_PANTS, 4));
-                    context.register(EMERALD_SILK_CAP, makeDyedItemTrade(items, SewingKitMod.SILK_CAP, 3));
-                    // Level 5
-                    context.register(EMERALD_LEGENDARY_PATTERN, sellItem(SewingKitMod.UNCOMMON_PATTERN, 9));
-                    context.register(SILK_CLOTH_EMERALD, sellItem(SewingKitMod.SILK_CLOTH, 3));
-                });
+
+        public static void gather(DatapackRegistryGatherer gatherer)
+        {
+            gatherer.add(Registries.TRADE_SET, context -> {
+                context.register(SewingKitMod.TAILOR_LEVEL_1, new TradeSet(holderSet(context, TAILOR_LEVEL_1), ContextIntProviders.exactly(2), false, Optional.empty()));
+                context.register(SewingKitMod.TAILOR_LEVEL_2, new TradeSet(holderSet(context, TAILOR_LEVEL_2), ContextIntProviders.exactly(2), false, Optional.empty()));
+                context.register(SewingKitMod.TAILOR_LEVEL_3, new TradeSet(holderSet(context, TAILOR_LEVEL_3), ContextIntProviders.exactly(2), false, Optional.empty()));
+                context.register(SewingKitMod.TAILOR_LEVEL_4, new TradeSet(holderSet(context, TAILOR_LEVEL_4), ContextIntProviders.exactly(2), false, Optional.empty()));
+                context.register(SewingKitMod.TAILOR_LEVEL_5, new TradeSet(holderSet(context, TAILOR_LEVEL_5), ContextIntProviders.exactly(2), false, Optional.empty()));
+            });
+            gatherer.add(Registries.VILLAGER_TRADE, context -> {
+                HolderGetter<Item> items = context.lookup(Registries.ITEM);
+                // Level 1
+                context.register(EMERALD_WOOL_PANTS, makeDyedItemTrade(items, SewingKitMod.WOOL_PANTS, 3));
+                context.register(EMERALD_WOOL_HAT, makeDyedItemTrade(items, SewingKitMod.WOOL_HAT, 3));
+                context.register(STRING_EMERALD, buyItem(Items.STRING, 16));
+                for(var entry : DYE_EMERALD_LIST.entrySet())
+                {
+                    context.register(entry.getValue(), new VillagerTrade(
+                            new TradeCost(entry.getKey(), ContextIntProviders.between(5,9)), Optional.empty(), new ItemStackTemplate(Items.EMERALD),
+                            ContextIntProviders.exactly(16), ContextIntProviders.exactly(2), ContextFloatProviders.exactly(0.05f),
+                            Optional.empty(), Optional.empty(), Optional.empty()));
+                }
+                // Level 2
+                context.register(EMERALD_WOOL_SHOES, makeDyedItemTrade(items, SewingKitMod.WOOL_SHOES, 3));
+                context.register(EMERALD_WOOL_SHIRT, makeDyedItemTrade(items, SewingKitMod.WOOL_SHIRT, 5));
+                context.register(EMERALD_COMMON_PATTERN, sellItem(SewingKitMod.COMMON_PATTERN, 5));
+                context.register(LEATHER_STRIP_EMERALD, buyItem(SewingKitMod.LEATHER_STRIP, 2));
+                context.register(LEATHER_SHEET_EMERALD, buyItem(SewingKitMod.LEATHER_SHEET, 2));
+                // Level 3
+                context.register(EMERALD_UNCOMMON_PATTERN, sellItem(SewingKitMod.UNCOMMON_PATTERN, 9));
+                context.register(WOOL_TRIM_EMERALD, sellItem(SewingKitMod.WOOL_TRIM, 8));
+                context.register(WOOL_ROLL_EMERALD, sellItem(SewingKitMod.WOOL_ROLL, 4));
+                context.register(EMERALD_SILK_SOCKS, makeDyedItemTrade(items, SewingKitMod.SILK_SOCKS, 3));
+                context.register(EMERALD_SILK_SHIRT, makeDyedItemTrade(items, SewingKitMod.SILK_SHIRT, 5));
+                // Level 4
+                context.register(EMERALD_RARE_PATTERN, sellItem(SewingKitMod.RARE_PATTERN, 9));
+                context.register(EMERALD_SILK_PANTS, makeDyedItemTrade(items, SewingKitMod.SILK_PANTS, 4));
+                context.register(EMERALD_SILK_CAP, makeDyedItemTrade(items, SewingKitMod.SILK_CAP, 3));
+                // Level 5
+                context.register(EMERALD_LEGENDARY_PATTERN, sellItem(SewingKitMod.UNCOMMON_PATTERN, 9));
+                context.register(SILK_CLOTH_EMERALD, sellItem(SewingKitMod.SILK_CLOTH, 3));
+            });
+        }
 
         private static VillagerTrade buyItem(ItemLike what, int count)
         {

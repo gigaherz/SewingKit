@@ -13,7 +13,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.neoforged.neoforge.common.util.ValueIOSerializable;
-import net.neoforged.neoforge.transfer.item.ItemStacksResourceHandler;
 import org.slf4j.Logger;
 
 public class StoringSewingTableBlockEntity extends BlockEntity implements InventoryProvider

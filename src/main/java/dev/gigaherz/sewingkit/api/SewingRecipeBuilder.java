@@ -1,17 +1,15 @@
 package dev.gigaherz.sewingkit.api;
 
 import dev.gigaherz.sewingkit.SewingKitMod;
-import net.minecraft.advancements.AdvancementRequirements;
-import net.minecraft.advancements.AdvancementRewards;
 import net.minecraft.advancements.triggers.Criterion;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.recipes.RecipeCategory;
 import net.minecraft.data.recipes.RecipeOutput;
 import net.minecraft.data.recipes.RecipeUnlockAdvancementBuilder;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStackTemplate;
@@ -27,32 +25,34 @@ import java.util.Objects;
 public class SewingRecipeBuilder
 {
     private final RecipeCategory category;
-    private final HolderLookup.RegistryLookup<Item> items;
+    private final HolderGetter<Item> items;
     @Nullable
     private String group;
+    @Nullable
     private Ingredient tool;
+    @Nullable
     private Ingredient pattern;
     private final NonNullList<SewingMaterial> materials = NonNullList.create();
     private final ItemStackTemplate result;
     private final Map<String, Criterion<?>> criteria = new LinkedHashMap<>();
     private boolean showNotification = true;
 
-    public static SewingRecipeBuilder begin(HolderLookup.RegistryLookup<Item> items, RecipeCategory cat, Item result)
+    public static SewingRecipeBuilder begin(HolderGetter<Item> items, RecipeCategory cat, Item result)
     {
         return begin(items, cat, new ItemStackTemplate(result));
     }
 
-    public static SewingRecipeBuilder begin(HolderLookup.RegistryLookup<Item> items, RecipeCategory cat, Item result, int count)
+    public static SewingRecipeBuilder begin(HolderGetter<Item> items, RecipeCategory cat, Item result, int count)
     {
         return begin(items, cat, new ItemStackTemplate(result, count));
     }
 
-    public static SewingRecipeBuilder begin(HolderLookup.RegistryLookup<Item> items, RecipeCategory cat, ItemStackTemplate result)
+    public static SewingRecipeBuilder begin(HolderGetter<Item> items, RecipeCategory cat, ItemStackTemplate result)
     {
         return new SewingRecipeBuilder(items, cat, result);
     }
 
-    protected SewingRecipeBuilder(HolderLookup.RegistryLookup<Item> items, RecipeCategory cat, ItemStackTemplate result)
+    protected SewingRecipeBuilder(HolderGetter<Item> items, RecipeCategory cat, ItemStackTemplate result)
     {
         this.items = items;
         this.category = cat;

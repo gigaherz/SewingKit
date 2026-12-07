@@ -1,7 +1,6 @@
 package dev.gigaherz.sewingkit.needle;
 
 import dev.gigaherz.sewingkit.SewingKitMod;
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;

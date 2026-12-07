@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "sewingkit:bone_sewing_needle"
+        "recipes": "sewingkit:bone_sewing_needle"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

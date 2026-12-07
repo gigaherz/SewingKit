@@ -1,8 +1,9 @@
 {
+  "parent": "minecraft:recipes/root",
   "criteria": {
     "has_the_recipe": {
       "conditions": {
-        "recipe": "sewingkit:wool_pants_via_sewing"
+        "recipes": "sewingkit:wool_pants_via_sewing"
       },
       "trigger": "minecraft:recipe_unlocked"
     },
@@ -27,6 +28,5 @@
     "recipes": [
       "sewingkit:wool_pants_via_sewing"
     ]
-  },
-  "sends_telemetry_event": true
+  }
 }

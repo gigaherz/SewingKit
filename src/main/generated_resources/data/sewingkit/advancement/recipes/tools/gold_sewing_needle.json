@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "sewingkit:gold_sewing_needle"
+        "recipes": "sewingkit:gold_sewing_needle"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

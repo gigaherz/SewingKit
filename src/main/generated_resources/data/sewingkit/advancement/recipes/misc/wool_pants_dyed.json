@@ -3,15 +3,15 @@
   "criteria": {
     "has_the_recipe": {
       "conditions": {
-        "recipe": "minecraft:wool_shoes_dyed"
+        "recipes": "sewingkit:wool_pants_dyed"
       },
       "trigger": "minecraft:recipe_unlocked"
     },
-    "has_wool_shoes": {
+    "has_wool_pants": {
       "conditions": {
         "items": [
           {
-            "items": "sewingkit:wool_shoes"
+            "items": "sewingkit:wool_pants"
           }
         ]
       },
@@ -21,12 +21,12 @@
   "requirements": [
     [
       "has_the_recipe",
-      "has_wool_shoes"
+      "has_wool_pants"
     ]
   ],
   "rewards": {
     "recipes": [
-      "minecraft:wool_shoes_dyed"
+      "sewingkit:wool_pants_dyed"
     ]
   }
 }

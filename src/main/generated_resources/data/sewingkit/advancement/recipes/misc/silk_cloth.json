@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "sewingkit:silk_cloth"
+        "recipes": "sewingkit:silk_cloth"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

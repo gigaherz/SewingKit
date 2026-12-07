@@ -6,7 +6,6 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.gigaherz.sewingkit.SewingKitMod;
 import dev.gigaherz.sewingkit.table.SewingInput;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -20,7 +19,7 @@ import net.minecraft.world.item.crafting.*;
 import net.minecraft.world.item.crafting.display.RecipeDisplay;
 import net.minecraft.world.item.crafting.display.SlotDisplay;
 import net.minecraft.world.level.Level;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -48,11 +47,11 @@ public class SewingRecipe implements Recipe<SewingInput>
     public static final MapCodec<SewingRecipe> CODEC = RecordCodecBuilder.mapCodec(instance -> defaultSewingFields(instance).apply(instance, SewingRecipe::new));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, SewingRecipe> STREAM_CODEC = StreamCodec.composite(
-            SewingKitMod.nullable(ByteBufCodecs.STRING_UTF8), SewingRecipe::group,
+            ByteBufCodecs.STRING_UTF8, SewingRecipe::group,
             ByteBufCodecs.registry(Registries.RECIPE_BOOK_CATEGORY), SewingRecipe::recipeBookCategory,
             ByteBufCodecs.collection(NonNullList::createWithCapacity, SewingMaterial.STREAM_CODEC), SewingRecipe::materials,
-            SewingKitMod.nullable(Ingredient.CONTENTS_STREAM_CODEC), SewingRecipe::pattern,
-            SewingKitMod.nullable(Ingredient.CONTENTS_STREAM_CODEC), SewingRecipe::tool,
+            ByteBufCodecs.optional(Ingredient.CONTENTS_STREAM_CODEC), recipe -> Optional.ofNullable(recipe.pattern()),
+            ByteBufCodecs.optional(Ingredient.CONTENTS_STREAM_CODEC), recipe -> Optional.ofNullable(recipe.tool()),
             ItemStackTemplate.STREAM_CODEC, SewingRecipe::output,
             ByteBufCodecs.BOOL, SewingRecipe::showNotification,
             SewingRecipe::new

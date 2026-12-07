@@ -1,32 +1,32 @@
 {
   "parent": "minecraft:recipes/root",
   "criteria": {
-    "has_the_recipe": {
-      "conditions": {
-        "recipe": "minecraft:wool_hat_dyed"
-      },
-      "trigger": "minecraft:recipe_unlocked"
-    },
-    "has_wool_hat": {
+    "has_silk_socks": {
       "conditions": {
         "items": [
           {
-            "items": "sewingkit:wool_hat"
+            "items": "sewingkit:silk_socks"
           }
         ]
       },
       "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "sewingkit:silk_socks_dyed"
+      },
+      "trigger": "minecraft:recipe_unlocked"
     }
   },
   "requirements": [
     [
       "has_the_recipe",
-      "has_wool_hat"
+      "has_silk_socks"
     ]
   ],
   "rewards": {
     "recipes": [
-      "minecraft:wool_hat_dyed"
+      "sewingkit:silk_socks_dyed"
     ]
   }
 }

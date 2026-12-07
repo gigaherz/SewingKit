@@ -1,7 +1,6 @@
 package dev.gigaherz.sewingkit.client;
 
 import dev.gigaherz.sewingkit.SewingKitMod;
-import net.minecraft.world.item.crafting.ExtendedRecipeBookCategory;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;

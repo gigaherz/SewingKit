@@ -18,7 +18,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.display.SlotDisplay;
 
-import javax.annotation.Nonnull;
 import java.util.ArrayList;
 import java.util.List;
 

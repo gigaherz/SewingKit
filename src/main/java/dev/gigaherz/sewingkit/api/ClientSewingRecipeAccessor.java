@@ -1,20 +1,18 @@
 package dev.gigaherz.sewingkit.api;
 
-import com.mojang.logging.LogUtils;
 import dev.gigaherz.sewingkit.SewingKitMod;
 import dev.gigaherz.sewingkit.network.SyncRecipeOrder;
 import dev.gigaherz.sewingkit.table.SewingTableMenu;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
-import net.minecraft.world.item.crafting.*;
+import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.Level;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RecipesReceivedEvent;
-import org.slf4j.Logger;
 
-import java.util.*;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 public class ClientSewingRecipeAccessor
