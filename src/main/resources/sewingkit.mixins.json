@@ -5,7 +5,7 @@
   "compatibilityLevel": "JAVA_25",
   "refmap": "inventoryspam.refmap.json",
   "mixins": [ ],
-  "client": [ "EquipmentLayerRendererMixin" ],
+  "client": [ ],
   "server": [ ],
   "injectors": {
     "defaultRequire": 1

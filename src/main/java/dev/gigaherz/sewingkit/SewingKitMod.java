@@ -12,7 +12,6 @@ import dev.gigaherz.sewingkit.needle.Needles;
 import dev.gigaherz.sewingkit.network.SyncRecipeOrder;
 import dev.gigaherz.sewingkit.structure.TailorShopProcessor;
 import dev.gigaherz.sewingkit.table.*;
-import dev.gigaherz.sewingkit.tools.MatchBlock;
 import dev.gigaherz.sewingkit.tools.ConvertDrops;
 import io.netty.buffer.ByteBuf;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
@@ -68,6 +67,7 @@ import net.neoforged.neoforge.common.*;
 import net.neoforged.neoforge.common.crafting.IngredientType;
 import net.neoforged.neoforge.common.loot.IGlobalLootModifier;
 import net.neoforged.neoforge.data.event.GatherDataEvent;
+import net.neoforged.neoforge.data.event.GatherDataRegistryEntriesEvent;
 import net.neoforged.neoforge.event.OnDatapackSyncEvent;
 import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
@@ -281,7 +281,7 @@ public class SewingKitMod
     public static final ResourceKey<TradeSet> TAILOR_LEVEL_5 = ResourceKey.create(Registries.TRADE_SET, location("tailor/level_5"));
     public static final DeferredHolder<VillagerProfession, VillagerProfession>
             TAILOR = PROFESSIONS.register("tailor", () -> {
-        var key = Objects.requireNonNull(TABLE_POI.getKey());
+        var key = TABLE_POI.key();
         return new VillagerProfession(Component.translatable("entity.minecraft.villager.sewingkit.tailor"),
                 holder -> holder.is(key),
                 holder -> holder.is(key),
@@ -331,9 +331,6 @@ public class SewingKitMod
     private static final DeferredHolder<MapCodec<? extends IGlobalLootModifier>, MapCodec<ConvertDrops>>
             REPLACE_DROPS = GLOBAL_LOOT_MODIFIER_SERIALIZERS.register("replace_drops", () -> ConvertDrops.CODEC);
 
-    private static final DeferredHolder<MapCodec<? extends LootItemCondition>, MapCodec<MatchBlock>>
-            MATCH_BLOCK = LOOT_CONDITION_TYPES.register("match_block", () -> MatchBlock.CODEC);
-
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab>
             SEWING_KIT_TAB = CREATIVE_TABS.register("sewing_kit", () -> new CreativeModeTab.Builder(CreativeModeTab.Row.TOP, 0)
             .icon(() -> new ItemStack(WOOD_SEWING_NEEDLE.get()))
@@ -379,6 +376,7 @@ public class SewingKitMod
     public SewingKitMod(IEventBus modBus)
     {
         modBus.addListener(this::gatherData);
+        modBus.addListener(this::gatherRegistryData);
 
         ITEMS.register(modBus);
         BLOCKS.register(modBus);
@@ -470,6 +468,11 @@ public class SewingKitMod
     private void gatherData(GatherDataEvent.Client event)
     {
         SewingKitDataGen.gatherData(event);
+    }
+
+    private void gatherRegistryData(GatherDataRegistryEntriesEvent event)
+    {
+        SewingKitDataGen.gatherRegistryData(event);
     }
 
     public static Identifier location(String path)

@@ -1,16 +1,15 @@
 package dev.gigaherz.sewingkit.api;
 
 import dev.gigaherz.sewingkit.SewingKitMod;
-import net.minecraft.advancements.Advancement;
 import net.minecraft.advancements.AdvancementRequirements;
 import net.minecraft.advancements.AdvancementRewards;
 import net.minecraft.advancements.triggers.Criterion;
-import net.minecraft.advancements.triggers.RecipeUnlockedTrigger;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.recipes.RecipeCategory;
 import net.minecraft.data.recipes.RecipeOutput;
+import net.minecraft.data.recipes.RecipeUnlockAdvancementBuilder;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
@@ -19,6 +18,7 @@ import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeBookCategory;
 import net.minecraft.world.level.ItemLike;
+import org.jspecify.annotations.Nullable;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -28,6 +28,7 @@ public class SewingRecipeBuilder
 {
     private final RecipeCategory category;
     private final HolderLookup.RegistryLookup<Item> items;
+    @Nullable
     private String group;
     private Ingredient tool;
     private Ingredient pattern;
@@ -134,7 +135,7 @@ public class SewingRecipeBuilder
         return this;
     }
 
-    public SewingRecipeBuilder addCriterion(String name, Criterion<?> criterionIn)
+    public SewingRecipeBuilder unlockedBy(String name, Criterion<?> criterionIn)
     {
         this.criteria.put(name, criterionIn);
         return this;
@@ -158,13 +159,8 @@ public class SewingRecipeBuilder
 
         var key = ResourceKey.create(Registries.RECIPE, id);
 
-        var advancementBuilder = Advancement.Builder.advancement();
-        advancementBuilder
-                .addCriterion("has_the_recipe", RecipeUnlockedTrigger.unlocked(key))
-                .rewards(AdvancementRewards.Builder.recipe(key))
-                .requirements(AdvancementRequirements.Strategy.OR);
-        criteria.forEach(advancementBuilder::addCriterion);
-        Identifier advancementId = id.withPrefix("recipes/" + category.getFolderName() + "/");
+        var advancementBuilder = new RecipeUnlockAdvancementBuilder();
+        criteria.forEach(advancementBuilder::unlockedBy);
 
         var recipe = build(
                 Objects.requireNonNullElse(this.group, ""),
@@ -178,7 +174,7 @@ public class SewingRecipeBuilder
         consumerIn.accept(
                 key,
                 recipe,
-                advancementBuilder.build(advancementId));
+                advancementBuilder.build(consumerIn, key, category));
     }
 
 

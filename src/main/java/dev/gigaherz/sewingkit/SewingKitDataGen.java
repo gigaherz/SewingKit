@@ -4,9 +4,10 @@ import com.mojang.datafixers.util.Pair;
 import dev.gigaherz.sewingkit.api.SewingRecipeBuilder;
 import dev.gigaherz.sewingkit.loot.RandomDye;
 import dev.gigaherz.sewingkit.needle.Needles;
-import dev.gigaherz.sewingkit.tools.MatchBlock;
 import dev.gigaherz.sewingkit.tools.ConvertDrops;
 import dev.gigaherz.sewingkit.tools.StickWebHandler;
+import net.minecraft.advancements.Advancement;
+import net.minecraft.advancements.predicates.BlockPredicate;
 import net.minecraft.advancements.predicates.DataComponentMatchers;
 import net.minecraft.advancements.predicates.ItemPredicate;
 import net.minecraft.client.color.item.Constant;
@@ -24,55 +25,48 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.DataGenerator;
 import net.minecraft.data.PackOutput;
-import net.minecraft.data.loot.BlockLootSubProvider;
 import net.minecraft.data.loot.LootTableProvider;
 import net.minecraft.data.loot.LootTableSubProvider;
+import net.minecraft.data.loot.packs.VanillaBlockLoot;
 import net.minecraft.data.recipes.RecipeCategory;
-import net.minecraft.data.recipes.RecipeOutput;
 import net.minecraft.data.recipes.RecipeProvider;
-import net.minecraft.data.recipes.packs.VanillaRecipeProvider;
-import net.minecraft.data.tags.TagAppender;
 import net.minecraft.data.tags.TagsProvider;
 import net.minecraft.data.worldgen.BootstrapContext;
-import net.minecraft.references.BlockIds;
-import net.minecraft.references.BlockItemId;
 import net.minecraft.references.BlockItemIds;
 import net.minecraft.references.ItemIds;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.RegistryDataLoader;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.Util;
 import net.minecraft.util.random.WeightedList;
-import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.item.*;
+import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.equipment.EquipmentAsset;
 import net.minecraft.world.item.trading.TradeCost;
 import net.minecraft.world.item.trading.TradeSet;
 import net.minecraft.world.item.trading.VillagerTrade;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.loot.LootPool;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.entries.LootItem;
-import net.minecraft.world.level.storage.loot.functions.DiscardItem;
-import net.minecraft.world.level.storage.loot.functions.FilteredFunction;
-import net.minecraft.world.level.storage.loot.functions.SetItemCountFunction;
-import net.minecraft.world.level.storage.loot.functions.SetRandomDyesFunction;
+import net.minecraft.world.level.storage.loot.functions.*;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
+import net.minecraft.world.level.storage.loot.predicates.AllOfCondition;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
+import net.minecraft.world.level.storage.loot.predicates.MatchBlock;
 import net.minecraft.world.level.storage.loot.predicates.MatchTool;
-import net.minecraft.world.level.storage.loot.providers.number.BinomialDistributionGenerator;
-import net.minecraft.world.level.storage.loot.providers.number.ConstantValue;
-import net.minecraft.world.level.storage.loot.providers.number.Sum;
-import net.minecraft.world.level.storage.loot.providers.number.UniformGenerator;
+import net.minecraft.world.level.storage.loot.providers.number.floats.ContextFloatProviders;
+import net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProviders;
 import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.common.data.DatapackBuiltinEntriesProvider;
 import net.neoforged.neoforge.common.data.GlobalLootModifierProvider;
 import net.neoforged.neoforge.common.data.LanguageProvider;
 import net.neoforged.neoforge.common.loot.IGlobalLootModifier;
 import net.neoforged.neoforge.data.event.GatherDataEvent;
+import net.neoforged.neoforge.data.event.GatherDataRegistryEntriesEvent;
 import net.neoforged.neoforge.registries.DeferredItem;
 
 import java.util.*;
@@ -93,17 +87,21 @@ public class SewingKitDataGen
         gen.addProvider(true, new EquipmentAssets(gen.getPackOutput()));
         gen.addProvider(true, new ModelsAndClientItems(gen.getPackOutput()));
 
-        gen.addProvider(true, new BlockTagGen(gen.getPackOutput(), event.getLookupProvider()));
-        gen.addProvider(true, new ItemTagGen(gen.getPackOutput(), event.getLookupProvider()));
-        gen.addProvider(true, new Recipes(gen.getPackOutput(), event.getLookupProvider()));
-        gen.addProvider(true, Loot.create(gen.getPackOutput(), event.getLookupProvider()));
+        gen.addProvider(true, new BlockTagGen(gen.getPackOutput(), event.getReloadableLookupProvider()));
+        gen.addProvider(true, new ItemTagGen(gen.getPackOutput(), event.getReloadableLookupProvider()));
 
-        var reg = new RegistryProvider(gen.getPackOutput(), event.getLookupProvider());
-        gen.addProvider(true, reg);
-        gen.addProvider(true, new VillagerTradeTagGen(gen.getPackOutput(), reg.getRegistryProvider()));
+        var packGen = event.getDefaultPackGenerator();
+        packGen.createReloadableRegistryObjects(RegistryProvider.BUILDER, Set.of(SewingKitMod.MODID));
 
-        gen.addProvider(true, new LootModifiers(gen.getPackOutput(), reg.getRegistryProvider()));
+        gen.addProvider(true, new VillagerTradeTagGen(gen.getPackOutput(), packGen.getReloadableLookupProvider()));
+        gen.addProvider(true, new LootModifiers(gen.getPackOutput(), packGen.getReloadableLookupProvider()));
+    }
 
+    public static void gatherRegistryData(GatherDataRegistryEntriesEvent event)
+    {
+        event.gatherFor(SewingKitMod.MODID)
+                .add(Registries.LOOT_TABLE, Loot.create())
+                .recipe(Recipes::new);
     }
 
     public static class Lang extends LanguageProvider
@@ -288,246 +286,232 @@ public class SewingKitDataGen
         }
     }
 
-    private static class Recipes extends RecipeProvider.Runner
+    private static class Recipes extends RecipeProvider
     {
-        public Recipes(PackOutput output, CompletableFuture<HolderLookup.Provider> lookupProvider)
+        public Recipes(BootstrapContext<Recipe<?>> output, BootstrapContext<Advancement> advancementOutput)
         {
-            super(output, lookupProvider);
+            super(output, advancementOutput);
         }
 
         @Override
-        protected RecipeProvider createRecipeProvider(HolderLookup.Provider lookup, RecipeOutput output)
+        protected void buildRecipes()
         {
-            return new VanillaRecipeProvider(lookup, output)
-            {
+            var items = BuiltInRegistries.ITEM;
 
-                @Override
-                protected void buildRecipes()
-                {
-                    var items = lookup.lookupOrThrow(Registries.ITEM);
+            shaped(RecipeCategory.MISC, SewingKitMod.FILE.get())
+                    .pattern("  I")
+                    .pattern(" I ")
+                    .pattern("P  ")
+                    .define('I', Tags.Items.INGOTS_IRON)
+                    .define('P', ItemTags.PLANKS)
+                    .unlockedBy("has_iron", has(Tags.Items.INGOTS_IRON))
+                    .save(output);
 
-                    shaped(RecipeCategory.MISC, SewingKitMod.FILE.get())
-                            .pattern("  I")
-                            .pattern(" I ")
-                            .pattern("P  ")
-                            .define('I', Tags.Items.INGOTS_IRON)
-                            .define('P', ItemTags.PLANKS)
-                            .unlockedBy("has_iron", has(Tags.Items.INGOTS_IRON))
-                            .save(output);
+            Arrays.stream(Needles.values()).forEach(needle -> shapeless(RecipeCategory.TOOLS, needle.getNeedle())
+                    .requires(SewingKitMod.FILE.get())
+                    .requires(needle.getToolMaterial().repairItems())
+                    .unlockedBy("has_material", has(needle.getMaterial()))
+                    .save(output));
 
-                    Arrays.stream(Needles.values()).forEach(needle -> shapeless(RecipeCategory.TOOLS, needle.getNeedle())
-                            .requires(SewingKitMod.FILE.get())
-                            .requires(needle.getToolMaterial().repairItems())
-                            .unlockedBy("has_material", has(needle.getMaterial()))
-                            .save(output));
+            shaped(RecipeCategory.MISC, SewingKitMod.SEWING_STATION_ITEM.get())
+                    .pattern("xxx")
+                    .pattern("P P")
+                    .pattern("S S")
+                    .define('x', ItemTags.WOODEN_SLABS)
+                    .define('P', ItemTags.PLANKS)
+                    .define('S', Items.STICK)
+                    .unlockedBy("has_wood", has(ItemTags.PLANKS))
+                    .save(output);
 
-                    shaped(RecipeCategory.MISC, SewingKitMod.SEWING_STATION_ITEM.get())
-                            .pattern("xxx")
-                            .pattern("P P")
-                            .pattern("S S")
-                            .define('x', ItemTags.WOODEN_SLABS)
-                            .define('P', ItemTags.PLANKS)
-                            .define('S', Items.STICK)
-                            .unlockedBy("has_wood", has(ItemTags.PLANKS))
-                            .save(output);
+            shapeless(RecipeCategory.MISC, SewingKitMod.STORING_SEWING_STATION_ITEM.get())
+                    .requires(SewingKitMod.SEWING_STATION_ITEM.get())
+                    .requires(Tags.BlockItems.CHESTS_WOODEN.item())
+                    .unlockedBy("has_station", has(SewingKitMod.SEWING_STATION_ITEM.get()))
+                    .save(output);
 
-                    shapeless(RecipeCategory.MISC, SewingKitMod.STORING_SEWING_STATION_ITEM.get())
-                            .requires(SewingKitMod.SEWING_STATION_ITEM.get())
-                            .requires(Tags.Items.CHESTS_WOODEN)
-                            .unlockedBy("has_station", has(SewingKitMod.SEWING_STATION_ITEM.get()))
-                            .save(output);
+            // Sewing recipes: leather
+            SewingRecipeBuilder.begin(items, RecipeCategory.MISC, SewingKitMod.LEATHER_SHEET.get(), 4)
+                    .withTool(Tags.Items.TOOLS_SHEAR)
+                    .addMaterial(Tags.Items.LEATHERS)
+                    .unlockedBy("has_leather", has(Tags.Items.LEATHERS))
+                    .save(output, SewingKitMod.location("leather_sheet_from_leather"));
 
-                    // Sewing recipes: leather
-                    SewingRecipeBuilder.begin(items, RecipeCategory.MISC, SewingKitMod.LEATHER_SHEET.get(), 4)
-                            .withTool(Tags.Items.TOOLS_SHEAR)
-                            .addMaterial(Tags.Items.LEATHERS)
-                            .addCriterion("has_leather", has(Tags.Items.LEATHERS))
-                            .save(output, SewingKitMod.location("leather_sheet_from_leather"));
+            SewingRecipeBuilder.begin(items, RecipeCategory.MISC, SewingKitMod.LEATHER_SHEET.get(), 1)
+                    .withTool(Tags.Items.TOOLS_SHEAR)
+                    .addMaterial(Items.RABBIT_HIDE)
+                    .unlockedBy("has_leather", has(Items.RABBIT_HIDE))
+                    .save(output, SewingKitMod.location("leather_sheet_from_rabbit_hide"));
 
-                    SewingRecipeBuilder.begin(items, RecipeCategory.MISC, SewingKitMod.LEATHER_SHEET.get(), 1)
-                            .withTool(Tags.Items.TOOLS_SHEAR)
-                            .addMaterial(Items.RABBIT_HIDE)
-                            .addCriterion("has_leather", has(Items.RABBIT_HIDE))
-                            .save(output, SewingKitMod.location("leather_sheet_from_rabbit_hide"));
+            SewingRecipeBuilder.begin(items, RecipeCategory.MISC, SewingKitMod.LEATHER_STRIP.get(), 3)
+                    .withTool(Tags.Items.TOOLS_SHEAR)
+                    .addMaterial(Tags.Items.LEATHERS)
+                    .unlockedBy("has_leather", has(Tags.Items.LEATHERS))
+                    .save(output, SewingKitMod.location("leather_strip_from_leather"));
 
-                    SewingRecipeBuilder.begin(items, RecipeCategory.MISC, SewingKitMod.LEATHER_STRIP.get(), 3)
-                            .withTool(Tags.Items.TOOLS_SHEAR)
-                            .addMaterial(Tags.Items.LEATHERS)
-                            .addCriterion("has_leather", has(Tags.Items.LEATHERS))
-                            .save(output, SewingKitMod.location("leather_strip_from_leather"));
+            SewingRecipeBuilder.begin(items, RecipeCategory.MISC, Items.LEATHER_BOOTS)
+                    .withTool(SewingKitMod.WOOD_OR_HIGHER_NEEDLE)
+                    .addMaterial(SewingKitMod.LEATHER_SHEET.get(), 2)
+                    .addMaterial(SewingKitMod.LEATHER_STRIP.get())
+                    .addMaterial(Tags.Items.STRINGS)
+                    .unlockedBy("has_leather", has(Tags.Items.LEATHERS))
+                    .save(output, SewingKitMod.location("leather_boots_via_sewing"));
 
-                    SewingRecipeBuilder.begin(items, RecipeCategory.MISC, Items.LEATHER_BOOTS)
-                            .withTool(SewingKitMod.WOOD_OR_HIGHER_NEEDLE)
-                            .addMaterial(SewingKitMod.LEATHER_SHEET.get(), 2)
-                            .addMaterial(SewingKitMod.LEATHER_STRIP.get())
-                            .addMaterial(Tags.Items.STRINGS)
-                            .addCriterion("has_leather", has(Tags.Items.LEATHERS))
-                            .save(output, SewingKitMod.location("leather_boots_via_sewing"));
+            SewingRecipeBuilder.begin(items, RecipeCategory.MISC, Items.LEATHER_LEGGINGS)
+                    .withTool(SewingKitMod.WOOD_OR_HIGHER_NEEDLE)
+                    .addMaterial(SewingKitMod.LEATHER_SHEET.get(), 4)
+                    .addMaterial(SewingKitMod.LEATHER_STRIP.get(), 3)
+                    .addMaterial(Tags.Items.STRINGS)
+                    .unlockedBy("has_leather", has(Tags.Items.LEATHERS))
+                    .save(output, SewingKitMod.location("leather_leggings_via_sewing"));
 
-                    SewingRecipeBuilder.begin(items, RecipeCategory.MISC, Items.LEATHER_LEGGINGS)
-                            .withTool(SewingKitMod.WOOD_OR_HIGHER_NEEDLE)
-                            .addMaterial(SewingKitMod.LEATHER_SHEET.get(), 4)
-                            .addMaterial(SewingKitMod.LEATHER_STRIP.get(), 3)
-                            .addMaterial(Tags.Items.STRINGS)
-                            .addCriterion("has_leather", has(Tags.Items.LEATHERS))
-                            .save(output, SewingKitMod.location("leather_leggings_via_sewing"));
+            SewingRecipeBuilder.begin(items, RecipeCategory.MISC, Items.LEATHER_CHESTPLATE)
+                    .withTool(SewingKitMod.WOOD_OR_HIGHER_NEEDLE)
+                    .addMaterial(SewingKitMod.LEATHER_SHEET.get(), 8)
+                    .addMaterial(SewingKitMod.LEATHER_STRIP.get(), 2)
+                    .addMaterial(Tags.Items.STRINGS)
+                    .unlockedBy("has_leather", has(Tags.Items.LEATHERS))
+                    .save(output, SewingKitMod.location("leather_chestplate_via_sewing"));
 
-                    SewingRecipeBuilder.begin(items, RecipeCategory.MISC, Items.LEATHER_CHESTPLATE)
-                            .withTool(SewingKitMod.WOOD_OR_HIGHER_NEEDLE)
-                            .addMaterial(SewingKitMod.LEATHER_SHEET.get(), 8)
-                            .addMaterial(SewingKitMod.LEATHER_STRIP.get(), 2)
-                            .addMaterial(Tags.Items.STRINGS)
-                            .addCriterion("has_leather", has(Tags.Items.LEATHERS))
-                            .save(output, SewingKitMod.location("leather_chestplate_via_sewing"));
+            SewingRecipeBuilder.begin(items, RecipeCategory.MISC, Items.LEATHER_HELMET)
+                    .withTool(SewingKitMod.WOOD_OR_HIGHER_NEEDLE)
+                    .addMaterial(SewingKitMod.LEATHER_SHEET.get(), 2)
+                    .addMaterial(SewingKitMod.LEATHER_STRIP.get())
+                    .addMaterial(Tags.Items.STRINGS)
+                    .unlockedBy("has_leather", has(Tags.Items.LEATHERS))
+                    .save(output, SewingKitMod.location("leather_helmet_via_sewing"));
 
-                    SewingRecipeBuilder.begin(items, RecipeCategory.MISC, Items.LEATHER_HELMET)
-                            .withTool(SewingKitMod.WOOD_OR_HIGHER_NEEDLE)
-                            .addMaterial(SewingKitMod.LEATHER_SHEET.get(), 2)
-                            .addMaterial(SewingKitMod.LEATHER_STRIP.get())
-                            .addMaterial(Tags.Items.STRINGS)
-                            .addCriterion("has_leather", has(Tags.Items.LEATHERS))
-                            .save(output, SewingKitMod.location("leather_helmet_via_sewing"));
+            SewingRecipeBuilder.begin(items, RecipeCategory.MISC, Items.LEATHER_HORSE_ARMOR)
+                    .withTool(SewingKitMod.NETHERITE_OR_HIGHER_NEEDLE)
+                    .addMaterial(SewingKitMod.LEATHER_SHEET.get(), 12)
+                    .addMaterial(SewingKitMod.LEATHER_STRIP.get(), 6)
+                    .addMaterial(Tags.Items.STRINGS, 8)
+                    .unlockedBy("has_leather", has(Tags.Items.LEATHERS))
+                    .save(output, SewingKitMod.location("leather_horse_armor_via_sewing"));
 
-                    SewingRecipeBuilder.begin(items, RecipeCategory.MISC, Items.LEATHER_HORSE_ARMOR)
-                            .withTool(SewingKitMod.NETHERITE_OR_HIGHER_NEEDLE)
-                            .addMaterial(SewingKitMod.LEATHER_SHEET.get(), 12)
-                            .addMaterial(SewingKitMod.LEATHER_STRIP.get(), 6)
-                            .addMaterial(Tags.Items.STRINGS, 8)
-                            .addCriterion("has_leather", has(Tags.Items.LEATHERS))
-                            .save(output, SewingKitMod.location("leather_horse_armor_via_sewing"));
+            // Sewing recipes: wool
+            SewingRecipeBuilder.begin(items, RecipeCategory.MISC, SewingKitMod.WOOL_ROLL.get(), 4)
+                    .withTool(Tags.Items.TOOLS_SHEAR)
+                    .addMaterial(ItemTags.WOOL)
+                    .unlockedBy("has_wool", has(ItemTags.WOOL))
+                    .save(output, SewingKitMod.location("wool_roll_from_wool"));
 
-                    // Sewing recipes: wool
-                    SewingRecipeBuilder.begin(items, RecipeCategory.MISC, SewingKitMod.WOOL_ROLL.get(), 4)
-                            .withTool(Tags.Items.TOOLS_SHEAR)
-                            .addMaterial(ItemTags.WOOL)
-                            .addCriterion("has_wool", has(ItemTags.WOOL))
-                            .save(output, SewingKitMod.location("wool_roll_from_wool"));
+            SewingRecipeBuilder.begin(items, RecipeCategory.MISC, SewingKitMod.WOOL_ROLL.get(), 1)
+                    .withTool(Tags.Items.TOOLS_SHEAR)
+                    .addMaterial(ItemTags.WOOL_CARPETS)
+                    .unlockedBy("has_wool", has(ItemTags.WOOL_CARPETS))
+                    .save(output, SewingKitMod.location("wool_roll_from_carpet"));
 
-                    SewingRecipeBuilder.begin(items, RecipeCategory.MISC, SewingKitMod.WOOL_ROLL.get(), 1)
-                            .withTool(Tags.Items.TOOLS_SHEAR)
-                            .addMaterial(ItemTags.WOOL_CARPETS)
-                            .addCriterion("has_wool", has(ItemTags.WOOL_CARPETS))
-                            .save(output, SewingKitMod.location("wool_roll_from_carpet"));
+            SewingRecipeBuilder.begin(items, RecipeCategory.MISC, SewingKitMod.WOOL_TRIM.get(), 8)
+                    .withTool(Tags.Items.TOOLS_SHEAR)
+                    .addMaterial(ItemTags.WOOL)
+                    .unlockedBy("has_wool", has(ItemTags.WOOL))
+                    .save(output, SewingKitMod.location("wool_trim_from_wool"));
 
-                    SewingRecipeBuilder.begin(items, RecipeCategory.MISC, SewingKitMod.WOOL_TRIM.get(), 8)
-                            .withTool(Tags.Items.TOOLS_SHEAR)
-                            .addMaterial(ItemTags.WOOL)
-                            .addCriterion("has_wool", has(ItemTags.WOOL))
-                            .save(output, SewingKitMod.location("wool_trim_from_wool"));
+            SewingRecipeBuilder.begin(items, RecipeCategory.MISC, SewingKitMod.WOOL_TRIM.get(), 3)
+                    .withTool(Tags.Items.TOOLS_SHEAR)
+                    .addMaterial(ItemTags.WOOL_CARPETS)
+                    .unlockedBy("has_wool", has(ItemTags.WOOL_CARPETS))
+                    .save(output, SewingKitMod.location("wool_trim_from_carpet"));
 
-                    SewingRecipeBuilder.begin(items, RecipeCategory.MISC, SewingKitMod.WOOL_TRIM.get(), 3)
-                            .withTool(Tags.Items.TOOLS_SHEAR)
-                            .addMaterial(ItemTags.WOOL_CARPETS)
-                            .addCriterion("has_wool", has(ItemTags.WOOL_CARPETS))
-                            .save(output, SewingKitMod.location("wool_trim_from_carpet"));
+            SewingRecipeBuilder.begin(items, RecipeCategory.MISC, SewingKitMod.WOOL_SHOES.get())
+                    .withTool(SewingKitMod.WOOD_OR_HIGHER_NEEDLE)
+                    .addMaterial(SewingKitMod.WOOL_ROLL.get(), 1)
+                    .addMaterial(SewingKitMod.WOOL_TRIM.get(), 2)
+                    .addMaterial(Tags.Items.STRINGS)
+                    .unlockedBy("has_wool", has(ItemTags.WOOL))
+                    .save(output, SewingKitMod.location("wool_shoes_via_sewing"));
 
-                    SewingRecipeBuilder.begin(items, RecipeCategory.MISC, SewingKitMod.WOOL_SHOES.get())
-                            .withTool(SewingKitMod.WOOD_OR_HIGHER_NEEDLE)
-                            .addMaterial(SewingKitMod.WOOL_ROLL.get(), 1)
-                            .addMaterial(SewingKitMod.WOOL_TRIM.get(), 2)
-                            .addMaterial(Tags.Items.STRINGS)
-                            .addCriterion("has_wool", has(ItemTags.WOOL))
-                            .save(output, SewingKitMod.location("wool_shoes_via_sewing"));
+            SewingRecipeBuilder.begin(items, RecipeCategory.MISC, SewingKitMod.WOOL_PANTS.get())
+                    .withTool(SewingKitMod.WOOD_OR_HIGHER_NEEDLE)
+                    .addMaterial(SewingKitMod.WOOL_ROLL.get(), 2)
+                    .addMaterial(SewingKitMod.WOOL_TRIM.get(), 4)
+                    .addMaterial(Tags.Items.STRINGS)
+                    .unlockedBy("has_wool", has(ItemTags.WOOL))
+                    .save(output, SewingKitMod.location("wool_pants_via_sewing"));
 
-                    SewingRecipeBuilder.begin(items, RecipeCategory.MISC, SewingKitMod.WOOL_PANTS.get())
-                            .withTool(SewingKitMod.WOOD_OR_HIGHER_NEEDLE)
-                            .addMaterial(SewingKitMod.WOOL_ROLL.get(), 2)
-                            .addMaterial(SewingKitMod.WOOL_TRIM.get(), 4)
-                            .addMaterial(Tags.Items.STRINGS)
-                            .addCriterion("has_wool", has(ItemTags.WOOL))
-                            .save(output, SewingKitMod.location("wool_pants_via_sewing"));
+            SewingRecipeBuilder.begin(items, RecipeCategory.MISC, SewingKitMod.WOOL_SHIRT.get())
+                    .withTool(SewingKitMod.WOOD_OR_HIGHER_NEEDLE)
+                    .addMaterial(SewingKitMod.WOOL_ROLL.get(), 3)
+                    .addMaterial(SewingKitMod.WOOL_TRIM.get(), 3)
+                    .addMaterial(Tags.Items.STRINGS)
+                    .unlockedBy("has_wool", has(ItemTags.WOOL))
+                    .save(output, SewingKitMod.location("wool_shirt_via_sewing"));
 
-                    SewingRecipeBuilder.begin(items, RecipeCategory.MISC, SewingKitMod.WOOL_SHIRT.get())
-                            .withTool(SewingKitMod.WOOD_OR_HIGHER_NEEDLE)
-                            .addMaterial(SewingKitMod.WOOL_ROLL.get(), 3)
-                            .addMaterial(SewingKitMod.WOOL_TRIM.get(), 3)
-                            .addMaterial(Tags.Items.STRINGS)
-                            .addCriterion("has_wool", has(ItemTags.WOOL))
-                            .save(output, SewingKitMod.location("wool_shirt_via_sewing"));
+            SewingRecipeBuilder.begin(items, RecipeCategory.MISC, SewingKitMod.WOOL_HAT.get())
+                    .withTool(SewingKitMod.WOOD_OR_HIGHER_NEEDLE)
+                    .addMaterial(SewingKitMod.WOOL_ROLL.get(), 1)
+                    .addMaterial(SewingKitMod.WOOL_TRIM.get(), 1)
+                    .addMaterial(Tags.Items.STRINGS)
+                    .unlockedBy("has_wool", has(ItemTags.WOOL))
+                    .save(output, SewingKitMod.location("wool_hat_via_sewing"));
 
-                    SewingRecipeBuilder.begin(items, RecipeCategory.MISC, SewingKitMod.WOOL_HAT.get())
-                            .withTool(SewingKitMod.WOOD_OR_HIGHER_NEEDLE)
-                            .addMaterial(SewingKitMod.WOOL_ROLL.get(), 1)
-                            .addMaterial(SewingKitMod.WOOL_TRIM.get(), 1)
-                            .addMaterial(Tags.Items.STRINGS)
-                            .addCriterion("has_wool", has(ItemTags.WOOL))
-                            .save(output, SewingKitMod.location("wool_hat_via_sewing"));
+            // Silk stuffs
 
-                    // Silk stuffs
+            shaped(RecipeCategory.MISC, SewingKitMod.SILK_CLOTH.get())
+                    .pattern("ss")
+                    .pattern("ss")
+                    .define('s', SewingKitMod.THREAD_ON_A_STICK)
+                    .unlockedBy("has_silk", has(SewingKitMod.THREAD_ON_A_STICK))
+                    .save(output);
 
-                    shaped(RecipeCategory.MISC, SewingKitMod.SILK_CLOTH.get())
-                            .pattern("ss")
-                            .pattern("ss")
-                            .define('s', SewingKitMod.THREAD_ON_A_STICK)
-                            .unlockedBy("has_silk", has(SewingKitMod.THREAD_ON_A_STICK))
-                            .save(output);
+            SewingRecipeBuilder.begin(items, RecipeCategory.MISC, SewingKitMod.SILK_SOCKS.get())
+                    .withTool(SewingKitMod.WOOD_OR_HIGHER_NEEDLE)
+                    .addMaterial(SewingKitMod.SILK_CLOTH, 3)
+                    .addMaterial(Tags.Items.STRINGS)
+                    .unlockedBy("has_wool", has(SewingKitMod.SILKS))
+                    .save(output, SewingKitMod.location("silk_socks_via_sewing"));
 
-                    SewingRecipeBuilder.begin(items, RecipeCategory.MISC, SewingKitMod.SILK_SOCKS.get())
-                            .withTool(SewingKitMod.WOOD_OR_HIGHER_NEEDLE)
-                            .addMaterial(SewingKitMod.SILK_CLOTH, 3)
-                            .addMaterial(Tags.Items.STRINGS)
-                            .addCriterion("has_wool", has(SewingKitMod.SILKS))
-                            .save(output, SewingKitMod.location("silk_socks_via_sewing"));
+            SewingRecipeBuilder.begin(items, RecipeCategory.MISC, SewingKitMod.SILK_PANTS.get())
+                    .withTool(SewingKitMod.WOOD_OR_HIGHER_NEEDLE)
+                    .addMaterial(SewingKitMod.SILK_CLOTH, 4)
+                    .addMaterial(Tags.Items.STRINGS)
+                    .unlockedBy("has_wool", has(SewingKitMod.SILKS))
+                    .save(output, SewingKitMod.location("silk_pants_via_sewing"));
 
-                    SewingRecipeBuilder.begin(items, RecipeCategory.MISC, SewingKitMod.SILK_PANTS.get())
-                            .withTool(SewingKitMod.WOOD_OR_HIGHER_NEEDLE)
-                            .addMaterial(SewingKitMod.SILK_CLOTH, 4)
-                            .addMaterial(Tags.Items.STRINGS)
-                            .addCriterion("has_wool", has(SewingKitMod.SILKS))
-                            .save(output, SewingKitMod.location("silk_pants_via_sewing"));
+            SewingRecipeBuilder.begin(items, RecipeCategory.MISC, SewingKitMod.SILK_SHIRT.get())
+                    .withTool(SewingKitMod.WOOD_OR_HIGHER_NEEDLE)
+                    .addMaterial(SewingKitMod.SILK_CLOTH, 5)
+                    .addMaterial(Tags.Items.STRINGS)
+                    .unlockedBy("has_wool", has(SewingKitMod.SILKS))
+                    .save(output, SewingKitMod.location("silk_shirt_via_sewing"));
 
-                    SewingRecipeBuilder.begin(items, RecipeCategory.MISC, SewingKitMod.SILK_SHIRT.get())
-                            .withTool(SewingKitMod.WOOD_OR_HIGHER_NEEDLE)
-                            .addMaterial(SewingKitMod.SILK_CLOTH, 5)
-                            .addMaterial(Tags.Items.STRINGS)
-                            .addCriterion("has_wool", has(SewingKitMod.SILKS))
-                            .save(output, SewingKitMod.location("silk_shirt_via_sewing"));
-
-                    SewingRecipeBuilder.begin(items, RecipeCategory.MISC, SewingKitMod.SILK_CAP.get())
-                            .withTool(SewingKitMod.WOOD_OR_HIGHER_NEEDLE)
-                            .addMaterial(SewingKitMod.SILK_CLOTH, 2)
-                            .addMaterial(Tags.Items.STRINGS)
-                            .addCriterion("has_wool", has(SewingKitMod.SILKS))
-                            .save(output, SewingKitMod.location("silk_cap_via_sewing"));
+            SewingRecipeBuilder.begin(items, RecipeCategory.MISC, SewingKitMod.SILK_CAP.get())
+                    .withTool(SewingKitMod.WOOD_OR_HIGHER_NEEDLE)
+                    .addMaterial(SewingKitMod.SILK_CLOTH, 2)
+                    .addMaterial(Tags.Items.STRINGS)
+                    .unlockedBy("has_wool", has(SewingKitMod.SILKS))
+                    .save(output, SewingKitMod.location("silk_cap_via_sewing"));
 
 
-                    // Dyeables
-                    dyedItem(SewingKitMod.WOOL_HAT.get(), "dyed_armor");
-                    dyedItem(SewingKitMod.WOOL_SHIRT.get(), "dyed_armor");
-                    dyedItem(SewingKitMod.WOOL_PANTS.get(), "dyed_armor");
-                    dyedItem(SewingKitMod.WOOL_SHOES.get(), "dyed_armor");
+            // Dyeables
+            dyedItem(SewingKitMod.WOOL_HAT.get(), "dyed_armor");
+            dyedItem(SewingKitMod.WOOL_SHIRT.get(), "dyed_armor");
+            dyedItem(SewingKitMod.WOOL_PANTS.get(), "dyed_armor");
+            dyedItem(SewingKitMod.WOOL_SHOES.get(), "dyed_armor");
 
-                    // Dyeables
-                    dyedItem(SewingKitMod.SILK_CAP.get(), "dyed_armor");
-                    dyedItem(SewingKitMod.SILK_SHIRT.get(), "dyed_armor");
-                    dyedItem(SewingKitMod.SILK_PANTS.get(), "dyed_armor");
-                    dyedItem(SewingKitMod.SILK_SOCKS.get(), "dyed_armor");
-                }
-            };
-        }
-
-        @Override
-        public String getName()
-        {
-            return "Recipes";
+            // Dyeables
+            dyedItem(SewingKitMod.SILK_CAP.get(), "dyed_armor");
+            dyedItem(SewingKitMod.SILK_SHIRT.get(), "dyed_armor");
+            dyedItem(SewingKitMod.SILK_PANTS.get(), "dyed_armor");
+            dyedItem(SewingKitMod.SILK_SOCKS.get(), "dyed_armor");
         }
     }
 
     private static class Loot
     {
-        public static LootTableProvider create(PackOutput gen, CompletableFuture<HolderLookup.Provider> lookup)
+        public static LootTableProvider create()
         {
-            return new LootTableProvider(gen, Set.of(), List.of(
-                    new LootTableProvider.SubProviderEntry(Loot.BlockTables::new, LootContextParamSets.BLOCK),
-                    new LootTableProvider.SubProviderEntry(Loot.ChestTables::new, LootContextParamSets.CHEST)
-            ), lookup);
+            return new LootTableProvider(Set.of(), List.of(
+                    new LootTableProvider.SubProviderEntry(BlockTables::new, LootContextParamSets.BLOCK),
+                    new LootTableProvider.SubProviderEntry(ChestTables::new, LootContextParamSets.CHEST)
+            ));
         }
 
-        public static class BlockTables extends BlockLootSubProvider
+        public static class BlockTables extends VanillaBlockLoot
         {
-            protected BlockTables(HolderLookup.Provider provider)
+            public BlockTables(Context context)
             {
-                super(Set.of(), FeatureFlags.REGISTRY.allFlags(), provider);
+                super(context);
             }
 
             @Override
@@ -538,7 +522,7 @@ public class SewingKitDataGen
             }
 
             @Override
-            protected Iterable<Block> getKnownBlocks()
+            public Iterable<Block> getKnownBlocks()
             {
                 return BuiltInRegistries.BLOCK.entrySet().stream()
                         .filter(e -> e.getKey().identifier().getNamespace().equals(SewingKitMod.MODID))
@@ -549,16 +533,18 @@ public class SewingKitDataGen
 
         public static class ChestTables implements LootTableSubProvider
         {
-            public ChestTables(HolderLookup.Provider provider)
-            {
+            private final LootTableSubProvider.Context output;
+
+            public ChestTables(LootTableSubProvider.Context output) {
+                this.output = output;
             }
 
             @Override
-            public void generate(BiConsumer<ResourceKey<LootTable>, LootTable.Builder> consumer)
+            public void run()
             {
-                consumer.accept(ResourceKey.create(Registries.LOOT_TABLE, SewingKitMod.location("chest/tailor_shop_upper_floor")), LootTable.lootTable()
+                output.accept(ResourceKey.create(Registries.LOOT_TABLE, SewingKitMod.location("chest/tailor_shop_upper_floor")), LootTable.lootTable()
                         // armor
-                        .withPool(LootPool.lootPool().setRolls(UniformGenerator.between(0, 2))
+                        .withPool(LootPool.lootPool().setRolls(ContextIntProviders.between(0, 2))
                                 .add(LootItem.lootTableItem(SewingKitMod.WOOL_HAT.get()).setWeight(1).apply(RandomDye.builder()))
                                 .add(LootItem.lootTableItem(SewingKitMod.WOOL_SHIRT.get()).setWeight(1).apply(RandomDye.builder()))
                                 .add(LootItem.lootTableItem(SewingKitMod.WOOL_PANTS.get()).setWeight(1).apply(RandomDye.builder()))
@@ -573,7 +559,7 @@ public class SewingKitDataGen
                                 .add(LootItem.lootTableItem(Items.LEATHER_BOOTS).setWeight(1).apply(RandomDye.builder()))
                         )
                         // needle
-                        .withPool(LootPool.lootPool().setRolls(UniformGenerator.between(0, 1))
+                        .withPool(LootPool.lootPool().setRolls(ContextIntProviders.between(0, 1))
                                 .add(LootItem.lootTableItem(SewingKitMod.WOOD_SEWING_NEEDLE.get()).setWeight(100))
                                 .add(LootItem.lootTableItem(SewingKitMod.BONE_SEWING_NEEDLE.get()).setWeight(50))
                                 .add(LootItem.lootTableItem(SewingKitMod.IRON_SEWING_NEEDLE.get()).setWeight(20))
@@ -582,13 +568,13 @@ public class SewingKitDataGen
                                 .add(LootItem.lootTableItem(SewingKitMod.GOLD_SEWING_NEEDLE.get()).setWeight(1))
                         )
                         // materials
-                        .withPool(LootPool.lootPool().setRolls(UniformGenerator.between(2, 5))
-                                .add(LootItem.lootTableItem(SewingKitMod.WOOL_ROLL.get()).setWeight(1).apply(SetItemCountFunction.setCount(UniformGenerator.between(1.0F, 3.0F))))
-                                .add(LootItem.lootTableItem(SewingKitMod.WOOL_TRIM.get()).setWeight(5).apply(SetItemCountFunction.setCount(UniformGenerator.between(1.0F, 5.0F))))
-                                .add(LootItem.lootTableItem(SewingKitMod.SILK_CLOTH.get()).setWeight(3).apply(SetItemCountFunction.setCount(UniformGenerator.between(1.0F, 3.0F))))
-                                .add(LootItem.lootTableItem(SewingKitMod.LEATHER_SHEET.get()).setWeight(1).apply(SetItemCountFunction.setCount(UniformGenerator.between(1.0F, 3.0F))))
-                                .add(LootItem.lootTableItem(SewingKitMod.LEATHER_STRIP.get()).setWeight(5).apply(SetItemCountFunction.setCount(UniformGenerator.between(1.0F, 5.0F))))
-                                .add(LootItem.lootTableItem(Items.STRING).setWeight(5).apply(SetItemCountFunction.setCount(UniformGenerator.between(1.0F, 16.0F))))
+                        .withPool(LootPool.lootPool().setRolls(ContextIntProviders.between(2, 5))
+                                .add(LootItem.lootTableItem(SewingKitMod.WOOL_ROLL.get()).setWeight(1).apply(SetItemCountFunction.setCount(ContextIntProviders.between(1, 3))))
+                                .add(LootItem.lootTableItem(SewingKitMod.WOOL_TRIM.get()).setWeight(5).apply(SetItemCountFunction.setCount(ContextIntProviders.between(1, 5))))
+                                .add(LootItem.lootTableItem(SewingKitMod.SILK_CLOTH.get()).setWeight(3).apply(SetItemCountFunction.setCount(ContextIntProviders.between(1, 3))))
+                                .add(LootItem.lootTableItem(SewingKitMod.LEATHER_SHEET.get()).setWeight(1).apply(SetItemCountFunction.setCount(ContextIntProviders.between(1, 3))))
+                                .add(LootItem.lootTableItem(SewingKitMod.LEATHER_STRIP.get()).setWeight(5).apply(SetItemCountFunction.setCount(ContextIntProviders.between(1, 5))))
+                                .add(LootItem.lootTableItem(Items.STRING).setWeight(5).apply(SetItemCountFunction.setCount(ContextIntProviders.between(1, 16))))
                         )
                         // patterns (TODO)
                 );
@@ -613,20 +599,20 @@ public class SewingKitDataGen
                     .addTag(SewingKitMod.SILKS);
 
             tag(SewingKitMod.SILKS)
-                    .add(SewingKitMod.SILK_CLOTH.getKey());
+                    .add(SewingKitMod.SILK_CLOTH.key());
 
             tag(ItemTags.FREEZE_IMMUNE_WEARABLES)
-                    .add(SewingKitMod.WOOL_HAT.getKey())
-                    .add(SewingKitMod.WOOL_SHIRT.getKey())
-                    .add(SewingKitMod.WOOL_PANTS.getKey())
-                    .add(SewingKitMod.WOOL_SHOES.getKey());
+                    .add(SewingKitMod.WOOL_HAT.key())
+                    .add(SewingKitMod.WOOL_SHIRT.key())
+                    .add(SewingKitMod.WOOL_PANTS.key())
+                    .add(SewingKitMod.WOOL_SHOES.key());
 
             var list = List.of(
-                    Pair.of(SewingKitMod.WOOD_OR_HIGHER_NEEDLE, List.of(SewingKitMod.WOOD_SEWING_NEEDLE.getKey(), SewingKitMod.GOLD_SEWING_NEEDLE.getKey())),
-                    Pair.of(SewingKitMod.BONE_OR_HIGHER_NEEDLE, List.of(SewingKitMod.BONE_SEWING_NEEDLE.getKey(), SewingKitMod.STONE_SEWING_NEEDLE.getKey())),
-                    Pair.of(SewingKitMod.IRON_OR_HIGHER_NEEDLE, List.of(SewingKitMod.IRON_SEWING_NEEDLE.getKey())),
-                    Pair.of(SewingKitMod.DIAMOND_OR_HIGHER_NEEDLE, List.of(SewingKitMod.DIAMOND_SEWING_NEEDLE.getKey())),
-                    Pair.of(SewingKitMod.NETHERITE_OR_HIGHER_NEEDLE, List.of(SewingKitMod.NETHERITE_SEWING_NEEDLE.getKey()))
+                    Pair.of(SewingKitMod.WOOD_OR_HIGHER_NEEDLE, List.of(SewingKitMod.WOOD_SEWING_NEEDLE.key(), SewingKitMod.GOLD_SEWING_NEEDLE.key())),
+                    Pair.of(SewingKitMod.BONE_OR_HIGHER_NEEDLE, List.of(SewingKitMod.BONE_SEWING_NEEDLE.key(), SewingKitMod.STONE_SEWING_NEEDLE.key())),
+                    Pair.of(SewingKitMod.IRON_OR_HIGHER_NEEDLE, List.of(SewingKitMod.IRON_SEWING_NEEDLE.key())),
+                    Pair.of(SewingKitMod.DIAMOND_OR_HIGHER_NEEDLE, List.of(SewingKitMod.DIAMOND_SEWING_NEEDLE.key())),
+                    Pair.of(SewingKitMod.NETHERITE_OR_HIGHER_NEEDLE, List.of(SewingKitMod.NETHERITE_SEWING_NEEDLE.key()))
             );
             for (int i = 0; i < list.size(); i++)
             {
@@ -668,8 +654,8 @@ public class SewingKitDataGen
         protected void addTags(HolderLookup.Provider lookup)
         {
             tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_AXE)
-                    .add(SewingKitMod.SEWING_STATION_BLOCK.getKey())
-                    .add(SewingKitMod.STORING_SEWING_STATION_BLOCK.getKey());
+                    .add(SewingKitMod.SEWING_STATION_BLOCK.key())
+                    .add(SewingKitMod.STORING_SEWING_STATION_BLOCK.key());
 
             tag(StickWebHandler.C_COBWEBS)
                     .add(BlockItemIds.COBWEB.block());
@@ -727,12 +713,11 @@ public class SewingKitDataGen
         }
     }
 
-
     public static class RegistryProvider extends DatapackBuiltinEntriesProvider
     {
-        public RegistryProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> lookupProvider)
+        public RegistryProvider(PackOutput output, Collection<RegistryDataLoader.RegistryData<?>> registryData, CompletableFuture<RegistrySetBuilder.PatchedRegistries> lookupProvider)
         {
-            super(output, lookupProvider, BUILDER, Set.of(SewingKitMod.MODID));
+            super(output, "Datapack registries", registryData, lookupProvider, Set.of(SewingKitMod.MODID));
         }
 
         @Override
@@ -794,13 +779,13 @@ public class SewingKitDataGen
         public static final ResourceKey<VillagerTrade> EMERALD_LEGENDARY_PATTERN = key(Registries.VILLAGER_TRADE, "tailor/5/emerald_legendary_pattern");
         public static final ResourceKey<VillagerTrade> SILK_CLOTH_EMERALD = key(Registries.VILLAGER_TRADE, "tailor/5/silk_cloth_emerald");
 
-        private static final RegistrySetBuilder BUILDER = new RegistrySetBuilder()
+        public static final RegistrySetBuilder BUILDER = new RegistrySetBuilder()
                 .add(Registries.TRADE_SET, context -> {
-                    context.register(SewingKitMod.TAILOR_LEVEL_1, new TradeSet(holderSet(context, TAILOR_LEVEL_1), ConstantValue.exactly(2), false, Optional.empty()));
-                    context.register(SewingKitMod.TAILOR_LEVEL_2, new TradeSet(holderSet(context, TAILOR_LEVEL_2), ConstantValue.exactly(2), false, Optional.empty()));
-                    context.register(SewingKitMod.TAILOR_LEVEL_3, new TradeSet(holderSet(context, TAILOR_LEVEL_3), ConstantValue.exactly(2), false, Optional.empty()));
-                    context.register(SewingKitMod.TAILOR_LEVEL_4, new TradeSet(holderSet(context, TAILOR_LEVEL_4), ConstantValue.exactly(2), false, Optional.empty()));
-                    context.register(SewingKitMod.TAILOR_LEVEL_5, new TradeSet(holderSet(context, TAILOR_LEVEL_5), ConstantValue.exactly(2), false, Optional.empty()));
+                    context.register(SewingKitMod.TAILOR_LEVEL_1, new TradeSet(holderSet(context, TAILOR_LEVEL_1), ContextIntProviders.exactly(2), false, Optional.empty()));
+                    context.register(SewingKitMod.TAILOR_LEVEL_2, new TradeSet(holderSet(context, TAILOR_LEVEL_2), ContextIntProviders.exactly(2), false, Optional.empty()));
+                    context.register(SewingKitMod.TAILOR_LEVEL_3, new TradeSet(holderSet(context, TAILOR_LEVEL_3), ContextIntProviders.exactly(2), false, Optional.empty()));
+                    context.register(SewingKitMod.TAILOR_LEVEL_4, new TradeSet(holderSet(context, TAILOR_LEVEL_4), ContextIntProviders.exactly(2), false, Optional.empty()));
+                    context.register(SewingKitMod.TAILOR_LEVEL_5, new TradeSet(holderSet(context, TAILOR_LEVEL_5), ContextIntProviders.exactly(2), false, Optional.empty()));
                 })
                 .add(Registries.VILLAGER_TRADE, context -> {
                     HolderGetter<Item> items = context.lookup(Registries.ITEM);
@@ -811,8 +796,9 @@ public class SewingKitDataGen
                     for(var entry : DYE_EMERALD_LIST.entrySet())
                     {
                         context.register(entry.getValue(), new VillagerTrade(
-                                new TradeCost(entry.getKey(), UniformGenerator.between(5,9)), new ItemStackTemplate(Items.EMERALD),
-                                16, 2, 0.05f, Optional.empty(), List.of()));
+                                new TradeCost(entry.getKey(), ContextIntProviders.between(5,9)), Optional.empty(), new ItemStackTemplate(Items.EMERALD),
+                                ContextIntProviders.exactly(16), ContextIntProviders.exactly(2), ContextFloatProviders.exactly(0.05f),
+                                Optional.empty(), Optional.empty(), Optional.empty()));
                     }
                     // Level 2
                     context.register(EMERALD_WOOL_SHOES, makeDyedItemTrade(items, SewingKitMod.WOOL_SHOES, 3));
@@ -838,30 +824,32 @@ public class SewingKitDataGen
         private static VillagerTrade buyItem(ItemLike what, int count)
         {
             return new VillagerTrade(
-                    new TradeCost(what, ConstantValue.exactly(count)), new ItemStackTemplate(Items.EMERALD),
-                    16, 2, 0.05f, Optional.empty(), List.of());
+                    new TradeCost(what, ContextIntProviders.exactly(count)), Optional.empty(), new ItemStackTemplate(Items.EMERALD),
+                    ContextIntProviders.exactly(16), ContextIntProviders.exactly(2), ContextFloatProviders.exactly(0.05f),
+                    Optional.empty(), Optional.empty(), Optional.empty());
         }
 
         private static VillagerTrade sellItem(ItemLike what, int count)
         {
             return new VillagerTrade(
-                    new TradeCost(Items.EMERALD, ConstantValue.exactly(count)), new ItemStackTemplate(what.asItem()),
-                    16, 2, 0.05f, Optional.empty(), List.of());
+                    new TradeCost(Items.EMERALD, ContextIntProviders.exactly(count)), Optional.empty(), new ItemStackTemplate(what.asItem()),
+                    ContextIntProviders.exactly(16), ContextIntProviders.exactly(2), ContextFloatProviders.exactly(0.05f),
+                    Optional.empty(), Optional.empty(), Optional.empty());
         }
 
         private static VillagerTrade makeDyedItemTrade(HolderGetter<Item> items, DeferredItem<Item> theItem, int price)
         {
             return new VillagerTrade(
-                    new TradeCost(Items.EMERALD, new ConstantValue(price)), new ItemStackTemplate(theItem),
-                    12, 1, 0.05f, Optional.empty(),
-                    List.of(
-                            SetRandomDyesFunction.withCount(
-                                    Sum.sum(ConstantValue.exactly(1),
-                                            BinomialDistributionGenerator.binomial(2, 0.75f))).build(),
-                            FilteredFunction.filtered(new ItemPredicate.Builder().of(items, theItem.get())
+                    new TradeCost(Items.EMERALD, ContextIntProviders.exactly(price)), Optional.empty(), new ItemStackTemplate(theItem),
+                    ContextIntProviders.exactly(12), ContextIntProviders.exactly(1), ContextFloatProviders.exactly(0.05f),
+                    Optional.empty(), Optional.of(Holder.direct(SequenceFunction.of(List.of(
+                            Holder.direct(SetRandomDyesFunction.withCount(
+                                    ContextIntProviders.add(ContextIntProviders.exactly(1),
+                                            ContextIntProviders.binomial(2, 0.75f))).build()),
+                            Holder.direct(FilteredFunction.filtered(new ItemPredicate.Builder().of(items, theItem.get())
                                             .withComponents(DataComponentMatchers.Builder.components().any(DataComponents.DYED_COLOR).build()).build())
-                                    .onFail(Optional.of(DiscardItem.discardItem().build())).build()
-                    ));
+                                    .onFail(DiscardItem.discardItem().build()).build())
+                    )))), Optional.empty());
         }
 
         @SuppressWarnings("SameParameterValue")
@@ -895,10 +883,12 @@ public class SewingKitDataGen
 
             this.add("replace_string_with_thread",
                     new ConvertDrops(
-                            new LootItemCondition[]{
-                                    new MatchBlock(blockLookup.getOrThrow(StickWebHandler.PROVIDES_THREAD)),
-                                    MatchTool.toolMatches(ItemPredicate.Builder.item().of(itemLookup, StickWebHandler.PRODUCES_THREAD)).build()
-                            },
+                            Optional.of(Holder.direct(
+                              AllOfCondition.allOf(
+                                      MatchBlock.blockMatches(BlockPredicate.Builder.block().of(blockLookup, StickWebHandler.PROVIDES_THREAD)),
+                                      MatchTool.toolMatches(ItemPredicate.Builder.item().of(itemLookup, StickWebHandler.PRODUCES_THREAD))
+                              ).build()
+                            )),
                             IGlobalLootModifier.DEFAULT_PRIORITY,
                             ItemPredicate.Builder.item().of(itemLookup, StickWebHandler.CONVERTS_TO_THREAD).build(),
                             new ItemStackTemplate(SewingKitMod.THREAD_ON_A_STICK)

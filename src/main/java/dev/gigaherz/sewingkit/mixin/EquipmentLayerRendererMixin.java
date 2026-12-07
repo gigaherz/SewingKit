@@ -8,7 +8,7 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.resources.Identifier;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-
+/*
 @Mixin(EquipmentLayerRenderer.class)
 public class EquipmentLayerRendererMixin
 {
@@ -22,3 +22,4 @@ public class EquipmentLayerRendererMixin
         return original.call(texture);
     }
 }
+*/

@@ -4,6 +4,7 @@ import com.google.common.collect.Lists;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.gigaherz.sewingkit.SewingKitMod;
+import net.minecraft.core.Holder;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.DyeColor;
@@ -15,6 +16,7 @@ import net.minecraft.world.level.storage.loot.functions.LootItemConditionalFunct
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 
 import java.util.List;
+import java.util.Optional;
 
 public class RandomDye extends LootItemConditionalFunction
 {
@@ -28,9 +30,9 @@ public class RandomDye extends LootItemConditionalFunction
         return LootItemConditionalFunction.simpleBuilder(RandomDye::new);
     }
 
-    protected RandomDye(List<LootItemCondition> conditions)
+    protected RandomDye(Optional<Holder<LootItemCondition>> condition)
     {
-        super(conditions);
+        super(condition);
     }
 
     @Override

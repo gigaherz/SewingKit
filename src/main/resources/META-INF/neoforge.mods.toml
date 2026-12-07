@@ -22,13 +22,13 @@ enumExtensions="META-INF/enumextensions.json"
 [[dependencies.sewingkit]]
     modId="neoforge"
     type="required"
-    versionRange="[26.2,)"
+    versionRange="[26.3,)"
     ordering="NONE"
     side="BOTH"
 [[dependencies.sewingkit]]
     modId="minecraft"
     type="required"
-    versionRange="[26.2,)"
+    versionRange="[26.3,)"
     ordering="NONE"
     side="BOTH"
 [[dependencies.sewingkit]]

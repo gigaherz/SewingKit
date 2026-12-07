@@ -121,7 +121,7 @@ public class SewingTableScreen extends AbstractRecipeBookScreen<SewingTableMenu>
                     var clientComponents = ClientHooks.gatherTooltipComponents(output, lines, output.getTooltipImage(), x, graphics.guiWidth(), graphics.guiHeight(), font);
                     var mutable = new ArrayList<>(clientComponents);
                     mutable.add(ClientTooltipComponent.create(new RecipeTooltipComponent(recipeContext)));
-                    graphics.tooltip(font, mutable, x, y, DefaultTooltipPositioner.INSTANCE, output.get(DataComponents.TOOLTIP_STYLE), output);
+                    graphics.tooltip(font, mutable, x, y, DefaultTooltipPositioner.INSTANCE, output.get(DataComponents.TOOLTIP_STYLE), false);
                     recipeContext = null;
                 }
             }

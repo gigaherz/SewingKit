@@ -44,19 +44,16 @@ public class FileItem extends Item
         {
             var builder = DataComponentPatch.builder();
 
-            for(var entry : patch.entrySet())
+            for(var e : patch.keySet())
             {
-                @SuppressWarnings("rawtypes")
-                DataComponentType e = entry.getKey();
-                var optional = entry.getValue();
-                if (optional.isPresent())
+                var value = patch.getPatch(e);
+                if (value != null)
                 {
-                    //noinspection unchecked
-                    builder = builder.set(e, optional.get());
+                    //noinspection unchecked,rawtypes
+                    builder = builder.set((DataComponentType) e, value);
                 }
                 else
                 {
-                    //noinspection unchecked
                     builder.remove(e);
                 }
             }

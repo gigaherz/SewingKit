@@ -18,6 +18,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Prediction;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -491,7 +492,7 @@ public class SewingTableMenu extends RecipeBookMenu
         {
             for (int j = 0; j < inputInventory.getContainerSize(); j++)
             {
-                pPlayer.drop(inputInventory.getItem(j), false);
+                pPlayer.drop(inputInventory.getItem(j), false, Prediction.PREDICTED);
             }
         }
         else
@@ -501,7 +502,7 @@ public class SewingTableMenu extends RecipeBookMenu
                 Inventory inventory = pPlayer.getInventory();
                 if (inventory.player instanceof ServerPlayer)
                 {
-                    inventory.placeItemBackInInventory(inputInventory.getItem(i));
+                    inventory.placeItemBackInInventory(inputInventory.getItem(i), Prediction.PREDICTED);
                 }
             }
         }
@@ -633,7 +634,7 @@ public class SewingTableMenu extends RecipeBookMenu
         {
             var slot = SewingTableMenu.this.getSlot(i);
             ItemStack itemstack = slot.getItem().copy();
-            inventory.placeItemBackInInventory(itemstack, false);
+            inventory.placeItemBackInInventory(itemstack, false, Prediction.PREDICTED);
             slot.set(itemstack);
         }
 
