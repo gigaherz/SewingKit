@@ -15,6 +15,8 @@ import dev.gigaherz.sewingkit.table.*;
 import dev.gigaherz.sewingkit.tools.ConvertDrops;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.core.registries.ClientRegistries;
+import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponents;
@@ -59,7 +61,8 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.common.Mod;
-import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
+import net.neoforged.fml.event.IModBusEvent;
+import net.neoforged.neoforge.client.event.RegisterRecipeBookSearchCategoriesEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.common.crafting.IngredientType;
@@ -480,13 +483,24 @@ public class SewingKitMod
         return Identifier.fromNamespaceAndPath(MODID, path);
     }
 
-    @EventBusSubscriber(value = Dist.CLIENT)
+    @Mod(dist = Dist.CLIENT, value = MODID)
     public static class ClientModBus
     {
-        @SubscribeEvent
-        public static void registerMenuScreens(final RegisterMenuScreensEvent event)
+        private static final DeferredRegister<MenuScreens.ScreenConstructor<?, ?>> SCREENS = DeferredRegister.create(ClientRegistries.MENU_SCREEN, MODID);
+
+        private static final DeferredHolder<MenuScreens.ScreenConstructor<?, ?>, MenuScreens.ScreenConstructor<SewingTableMenu, SewingTableScreen>>
+                SEWING_STATION_SCREEN = SCREENS.register(SEWING_STATION_MENU.getId().getPath(), () -> SewingTableScreen::new);
+
+        public ClientModBus(IEventBus modBus)
         {
-            event.register(SEWING_STATION_MENU.get(), SewingTableScreen::new);
+            SCREENS.register(modBus);
+
+            modBus.addListener(this::registerSearchCategories);
+        }
+
+        private void registerSearchCategories(RegisterRecipeBookSearchCategoriesEvent event)
+        {
+            event.register(SEWING_SEARCH.get(), SEWING_MISC.get());
         }
     }
 }

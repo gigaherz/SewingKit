@@ -451,7 +451,7 @@ public class SewingKitDataGen
                     .pattern("ss")
                     .pattern("ss")
                     .define('s', SewingKitMod.THREAD_ON_A_STICK)
-                    .unlockedBy("has_silk", has(SewingKitMod.THREAD_ON_A_STICK))
+                    .unlockedBy("has_silk", has((Holder<Item>)SewingKitMod.THREAD_ON_A_STICK))
                     .save(output);
 
             SewingRecipeBuilder.begin(items, RecipeCategory.MISC, SewingKitMod.SILK_SOCKS.get())
@@ -672,6 +672,9 @@ public class SewingKitDataGen
 
             tag(StickWebHandler.PROVIDES_THREAD)
                     .addTag(StickWebHandler.C_COBWEBS);
+
+            tag(Needles.BREAKABLE_NEEDLE);
+            tag(SewingKitMod.INCORRECT_BONE_TAG);
         }
     }
 

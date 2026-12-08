@@ -8,13 +8,14 @@ import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.navigation.ScreenPosition;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractRecipeBookScreen;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.component.DataComponents;
@@ -74,33 +75,33 @@ public class SewingTableScreen extends AbstractRecipeBookScreen<SewingTableMenu>
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks)
+    public void extractRenderState(GuiGraphicsExtractor graphics)
     {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTicks);
-        drawRecipeCosts(graphics, mouseX, mouseY);
-        this.extractTooltip(graphics, mouseX, mouseY);
+        super.extractRenderState(graphics);
+        drawRecipeCosts(graphics);
+        this.extractTooltip(graphics);
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks)
+    public void extractBackground(GuiGraphicsExtractor graphics)
     {
         int left = this.leftPos;
         int top = this.topPos;
-        graphics.blit(RenderPipelines.GUI_TEXTURED, BACKGROUND_TEXTURE, left, top, 0, 0, this.imageWidth, this.imageHeight, 256, 256);
+        graphics.blit(GuiPipeline.TEXTURED, BACKGROUND_TEXTURE, left, top, 0, 0, this.imageWidth, this.imageHeight, 256, 256);
         int scrollPosition = (int) (41.0F * this.sliderProgress);
-        graphics.blit(RenderPipelines.GUI_TEXTURED, BACKGROUND_TEXTURE, left + 119, top + 15 + scrollPosition, 176 + (this.canScroll() ? 0 : 12), 0, 12, 15, 256, 256);
+        graphics.blit(GuiPipeline.TEXTURED, BACKGROUND_TEXTURE, left + 119, top + 15 + scrollPosition, 176 + (this.canScroll() ? 0 : 12), 0, 12, 15, 256, 256);
 
         int leftRecipes = this.leftPos + 52;
         int topRecipes = this.topPos + 14;
         int selectedRecipe = this.recipeIndexOffset + 12;
-        this.renderButtons(graphics, mouseX, mouseY, leftRecipes, topRecipes, selectedRecipe);
+        this.renderButtons(graphics, leftRecipes, topRecipes, selectedRecipe);
         this.drawRecipesItems(graphics, leftRecipes, topRecipes, selectedRecipe);
     }
 
-    @Override
-    protected void extractTooltip(GuiGraphicsExtractor graphics, int x, int y)
+    protected void extractTooltip(GuiGraphicsExtractor graphics)
     {
-        super.extractTooltip(graphics, x, y);
+        var x = graphics.mouseX();
+        var y = graphics.mouseY();
         if (this.hasItemsInInputSlot)
         {
             int i = this.leftPos + 52;
@@ -120,15 +121,16 @@ public class SewingTableScreen extends AbstractRecipeBookScreen<SewingTableMenu>
                     var lines = Screen.getTooltipFromItem(this.minecraft, output);
                     var clientComponents = ClientHooks.gatherTooltipComponents(output, lines, output.getTooltipImage(), x, graphics.guiWidth(), graphics.guiHeight(), font);
                     var mutable = new ArrayList<>(clientComponents);
+                    int countBefore = mutable.size();
                     mutable.add(ClientTooltipComponent.create(new RecipeTooltipComponent(recipeContext)));
-                    graphics.tooltip(font, mutable, x, y, DefaultTooltipPositioner.INSTANCE, output.get(DataComponents.TOOLTIP_STYLE), false);
+                    graphics.tooltip(font, mutable, x, y, DefaultTooltipPositioner.INSTANCE, output.get(DataComponents.TOOLTIP_STYLE), countBefore);
                     recipeContext = null;
                 }
             }
         }
     }
 
-    private void drawRecipeCosts(GuiGraphicsExtractor graphics, int mouseX, int mouseY)
+    private void drawRecipeCosts(GuiGraphicsExtractor graphics)
     {
         int recipeIdx = menu.getSelectedRecipe();
         if (recipeIdx < 0 || recipeIdx >= menu.getRecipeListSize())
@@ -237,7 +239,7 @@ public class SewingTableScreen extends AbstractRecipeBookScreen<SewingTableMenu>
                 }
                 else
                 {
-                    graphics.blit(RenderPipelines.GUI_TEXTURED, RECIPE_TEXTURE, xx, y, 36, 0, 16, 16, 64, 64);
+                    graphics.blit(GuiPipeline.TEXTURED, RECIPE_TEXTURE, xx, y, 36, 0, 16, 16, 64, 64);
                 }
                 if (material.count() != 1)
                 {
@@ -249,8 +251,10 @@ public class SewingTableScreen extends AbstractRecipeBookScreen<SewingTableMenu>
         }
     }
 
-    private void renderButtons(GuiGraphicsExtractor graphics, int x, int y, int buttonsLeft, int buttonsTop, int someOffset)
+    private void renderButtons(GuiGraphicsExtractor graphics, int buttonsLeft, int buttonsTop, int someOffset)
     {
+        var x = graphics.mouseX();
+        var y = graphics.mouseY();
         for (int index = this.recipeIndexOffset; index < someOffset && index < this.menu.getRecipeListSize(); ++index)
         {
             int position = index - this.recipeIndexOffset;
@@ -267,7 +271,7 @@ public class SewingTableScreen extends AbstractRecipeBookScreen<SewingTableMenu>
                 v0 += 36;
             }
 
-            graphics.blit(RenderPipelines.GUI_TEXTURED, BACKGROUND_TEXTURE, xpos, ypos - 1, 0, v0, 16, 18, 256, 256);
+            graphics.blit(GuiPipeline.TEXTURED, BACKGROUND_TEXTURE, xpos, ypos - 1, 0, v0, 16, 18, 256, 256);
         }
     }
 
@@ -309,7 +313,7 @@ public class SewingTableScreen extends AbstractRecipeBookScreen<SewingTableMenu>
                 double d1 = mouseY - (double) (j + i1 / 4 * 18);
                 if (d0 >= 0.0D && d1 >= 0.0D && d0 < 16.0D && d1 < 18.0D && this.menu.clickMenuButton(this.minecraft.player, l))
                 {
-                    Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_STONECUTTER_SELECT_RECIPE, 1.0F));
+                    Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_STONECUTTER_SELECT_RECIPE));
                     this.minecraft.gameMode.handleInventoryButtonClick((this.menu).containerId, l);
                     return true;
                 }
@@ -336,7 +340,7 @@ public class SewingTableScreen extends AbstractRecipeBookScreen<SewingTableMenu>
             int i = this.topPos + 14;
             int j = i + 54;
             this.sliderProgress = ((float) mouseY - (float) i - 7.5F) / ((float) (j - i) - 15.0F);
-            this.sliderProgress = Mth.clamp(this.sliderProgress, 0.0F, 1.0F);
+            this.sliderProgress = Math.clamp(this.sliderProgress, 0.0F, 1.0F);
             this.recipeIndexOffset = (int) ((double) (this.sliderProgress * (float) this.getHiddenRows()) + 0.5D) * 4;
             return true;
         }
@@ -353,7 +357,7 @@ public class SewingTableScreen extends AbstractRecipeBookScreen<SewingTableMenu>
         {
             int i = this.getHiddenRows();
             this.sliderProgress = (float) ((double) this.sliderProgress - deltaY / (double) i);
-            this.sliderProgress = Mth.clamp(this.sliderProgress, 0.0F, 1.0F);
+            this.sliderProgress = Math.clamp(this.sliderProgress, 0.0F, 1.0F);
             this.recipeIndexOffset = (int) ((double) (this.sliderProgress * (float) i) + 0.5D) * 4;
             return true;
         }

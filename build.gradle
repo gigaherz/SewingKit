@@ -2,11 +2,11 @@ plugins {
     id 'java-library'
     id 'idea'
     id 'maven-publish'
-    id 'net.neoforged.moddev' version '2.0.148'
+    id 'net.neoforged.moddev' version '2.0.150'
 }
 
-neoForge.version = "26.3.0.119"
-version = '2.10.0'
+neoForge.version = "26.4.0.0-beta"
+version = '2.11.0'
 group = 'dev.gigaherz.sewingkit'
 base.archivesName = "SewingKit-${neoForge.minecraftVersion}"
 
@@ -69,9 +69,9 @@ sourceSets {
 
 dependencies {
     compileOnly "mezz.jei:jei-26.3-common-api:31.25.0.136"
-    runtimeOnly "mezz.jei:jei-26.3-common:31.25.0.136"
+    //runtimeOnly "mezz.jei:jei-26.3-common:31.25.0.136"
     compileOnly "mezz.jei:jei-26.3-neoforge-api:31.25.0.136"
-    runtimeOnly "mezz.jei:jei-26.3-neoforge:31.25.0.136"
+    //runtimeOnly "mezz.jei:jei-26.3-neoforge:31.25.0.136"
 
     //compileOnly fg.deobf("top.theillusivec4.curios:curios-forge:1.19.2-5.1.1.0")
     //runtimeOnly fg.deobf("top.theillusivec4.curios:curios-forge:1.19.2-5.1.1.0")

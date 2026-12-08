@@ -34,7 +34,10 @@ public class TailorShopProcessor implements StructureProcessor
     @SuppressWarnings("NullableProblems")
     @Nullable
     @Override
-    public StructureTemplate.StructureEntityInfo processEntity(LevelReader level, BlockPos seedPos, StructureTemplate.StructureEntityInfo rawEntityInfo, StructureTemplate.StructureEntityInfo entityInfo, StructurePlaceSettings placementSettings, StructureTemplate template)
+    public StructureTemplate.StructureEntityInfo processEntity(
+                LevelReader level, BlockPos seedPos,
+                StructureTemplate.StructureEntityInfo rawEntityInfo, StructureTemplate.StructureEntityInfo entityInfo,
+                StructurePlaceSettings placementSettings, StructureTemplate template)
     {
         var id = entityInfo.nbt.getStringOr("id", "");
         if (Objects.equals(id, "minecraft:armor_stand"))

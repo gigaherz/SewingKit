@@ -93,23 +93,23 @@ public class SewingTableMenu extends RecipeBookMenu
         this.inventoryProvider = inventoryProvider;
         inventoryProvider.addWeakListener(this);
 
-        this.addSlot(new Slot(this.inputInventory, 0, 8, 15)
+        this.addSlot(new Slot(this.inputInventory, 0, 8, 15, Slot.Section.INPUT)
         {
             {
                 this.setBackground(SewingKitMod.location("needle_slot_background"));
             }
         });
-        this.addSlot(new Slot(this.inputInventory, 1, 30, 15)
+        this.addSlot(new Slot(this.inputInventory, 1, 30, 15, Slot.Section.INPUT)
         {
             {
                 this.setBackground(SewingKitMod.location("pattern_slot_background"));
             }
         });
-        this.addSlot(new Slot(this.inputInventory, 2, 10, 35));
-        this.addSlot(new Slot(this.inputInventory, 3, 28, 35));
-        this.addSlot(new Slot(this.inputInventory, 4, 10, 53));
-        this.addSlot(new Slot(this.inputInventory, 5, 28, 53));
-        this.addSlot(new Slot(this.inventory, 1, 143, 33)
+        this.addSlot(new Slot(this.inputInventory, 2, 10, 35, Slot.Section.INPUT));
+        this.addSlot(new Slot(this.inputInventory, 3, 28, 35, Slot.Section.INPUT));
+        this.addSlot(new Slot(this.inputInventory, 4, 10, 53, Slot.Section.INPUT));
+        this.addSlot(new Slot(this.inputInventory, 5, 28, 53, Slot.Section.INPUT));
+        this.addSlot(new Slot(this.inventory, 1, 143, 33, Slot.Section.RESULT)
         {
             /**
              * Check if the stack is allowed to be placed in this slot, used for armor slots as well as furnace fuel.
@@ -209,13 +209,13 @@ public class SewingTableMenu extends RecipeBookMenu
         {
             for (int j = 0; j < 9; ++j)
             {
-                this.addSlot(new Slot(playerInventoryIn, j + i * 9 + 9, 8 + j * 18, 84 + i * 18));
+                this.addSlot(new Slot(playerInventoryIn, j + i * 9 + 9, 8 + j * 18, 84 + i * 18, Slot.Section.INVENTORY));
             }
         }
 
         for (int k = 0; k < 9; ++k)
         {
-            this.addSlot(new Slot(playerInventoryIn, k, 8 + k * 18, 142));
+            this.addSlot(new Slot(playerInventoryIn, k, 8 + k * 18, 142, Slot.Section.HOTBAR));
         }
     }
 

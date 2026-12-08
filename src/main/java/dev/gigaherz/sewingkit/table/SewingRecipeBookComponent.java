@@ -28,7 +28,7 @@ public class SewingRecipeBookComponent extends RecipeBookComponent<SewingTableMe
     );
     private static final Component RECIPE_FILTER_NAME = Component.translatable("gui.recipebook.toggleRecipes.craftable");
     private static final List<RecipeBookComponent.TabInfo> TABS = List.of(
-            new RecipeBookComponent.TabInfo(new ItemStack(Items.COMPASS), Optional.empty(), SewingKitMod.SEWING_SEARCH.get()),
+            new RecipeBookComponent.TabInfo(new ItemStack(Items.COMPASS), Optional.empty(), SewingKitMod.SEWING_SEARCH.get(), Component.translatable("gui.recipebook.tab.all")),
             new RecipeBookComponent.TabInfo(SewingKitMod.DIAMOND_SEWING_NEEDLE.get(), SewingKitMod.SEWING_MISC.get())
     );
     public SewingRecipeBookComponent(SewingTableMenu menu)

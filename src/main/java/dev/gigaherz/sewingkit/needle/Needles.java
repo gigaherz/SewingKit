@@ -81,7 +81,7 @@ public enum Needles implements NeedleMaterial
         return props
                 .durability(material.getUses())
                 .tool(material.getToolMaterial(), BREAKABLE_NEEDLE, 0, 1, 0)
-                .component(DataComponents.LORE, new ItemLore(List.of(
+                .component(DataComponents.LORE, new ItemLore(List.<Component>of(
                         Component.translatable("text.sewingkit.needle.lore_text")/*.withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC)*/
                 )));
     }

@@ -9,6 +9,7 @@ import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.DyedItemColor;
 import net.minecraft.world.level.storage.loot.LootContext;
+import net.minecraft.world.level.storage.loot.ValidationContext;
 import net.minecraft.world.level.storage.loot.functions.LootItemConditionalFunction;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 
@@ -42,6 +43,11 @@ public class RandomDye extends LootItemConditionalFunction
     protected ItemStack run(ItemStack itemStack, LootContext lootContext)
     {
         return getRandomDye(itemStack, lootContext.getRandom());
+    }
+
+    @Override
+    protected void validateCustom(ValidationContext context)
+    {
     }
 
     public static ItemStack getRandomDye(ItemStack original, RandomSource rand)
