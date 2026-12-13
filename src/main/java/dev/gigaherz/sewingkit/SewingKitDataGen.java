@@ -23,7 +23,6 @@ import net.minecraft.core.*;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.data.DataGenerator;
 import net.minecraft.data.PackOutput;
 import net.minecraft.data.loot.LootTableProvider;
 import net.minecraft.data.loot.LootTableSubProvider;
@@ -85,17 +84,13 @@ public class SewingKitDataGen
 
     public static void gatherData(GatherDataEvent.Client event)
     {
-        DataGenerator gen = event.getGenerator();
-
-        gen.addProvider(true, new Lang(gen));
-        gen.addProvider(true, new EquipmentAssets(gen.getPackOutput()));
-        gen.addProvider(true, new ModelsAndClientItems(gen.getPackOutput()));
-
-        gen.addProvider(true, new BlockTagGen(gen.getPackOutput(), event.getReloadableLookupProvider()));
-        gen.addProvider(true, new ItemTagGen(gen.getPackOutput(), event.getReloadableLookupProvider()));
-
-        gen.addProvider(true, new VillagerTradeTagGen(gen.getPackOutput(), event.getReloadableLookupProvider()));
-        gen.addProvider(true, new LootModifiers(gen.getPackOutput(), event.getReloadableLookupProvider()));
+        event.addProvider(Lang::new);
+        event.addProvider(EquipmentAssets::new);
+        event.addProvider(ModelsAndClientItems::new);
+        event.addProvider(BlockTagGen::new);
+        event.addProvider(ItemTagGen::new);
+        event.addProvider(VillagerTradeTagGen::new);
+        event.addProvider(LootModifiers::new);
     }
 
     public static void gatherRegistryData(GatherDataRegistryEntriesEvent event)
@@ -108,9 +103,9 @@ public class SewingKitDataGen
 
     public static class Lang extends LanguageProvider
     {
-        public Lang(DataGenerator gen)
+        public Lang(PackOutput output)
         {
-            super(gen.getPackOutput(), SewingKitMod.MODID, "en_us");
+            super(output, "en_us");
         }
 
         @Override
@@ -208,7 +203,7 @@ public class SewingKitDataGen
     {
         public ModelsAndClientItems(PackOutput output)
         {
-            super(output, SewingKitMod.MODID);
+            super(output);
         }
 
         @Override
@@ -596,7 +591,7 @@ public class SewingKitDataGen
     {
         public ItemTagGen(PackOutput packOutput, CompletableFuture<HolderLookup.Provider> lookupProvider)
         {
-            super(packOutput, Registries.ITEM, lookupProvider, SewingKitMod.MODID);
+            super(packOutput, Registries.ITEM, lookupProvider);
         }
 
         @Override
@@ -657,7 +652,7 @@ public class SewingKitDataGen
     {
         public BlockTagGen(PackOutput packOutput, CompletableFuture<HolderLookup.Provider> lookupProvider)
         {
-            super(packOutput, Registries.BLOCK, lookupProvider, SewingKitMod.MODID);
+            super(packOutput, Registries.BLOCK, lookupProvider);
         }
 
         @Override
@@ -682,7 +677,7 @@ public class SewingKitDataGen
     {
         public VillagerTradeTagGen(PackOutput packOutput, CompletableFuture<HolderLookup.Provider> lookupProvider)
         {
-            super(packOutput, Registries.VILLAGER_TRADE, lookupProvider, SewingKitMod.MODID);
+            super(packOutput, Registries.VILLAGER_TRADE, lookupProvider);
         }
 
         @SuppressWarnings("unchecked")
@@ -877,7 +872,7 @@ public class SewingKitDataGen
     {
         // Get the parameters from the `GatherDataEvent`s.
         public LootModifiers(PackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
-            super(output, registries, SewingKitMod.MODID);
+            super(output, registries);
         }
 
         @Override

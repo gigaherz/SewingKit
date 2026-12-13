@@ -5,8 +5,8 @@ plugins {
     id 'net.neoforged.moddev' version '2.0.150'
 }
 
-neoForge.version = "26.4.0.19-beta"
-version = '2.11.1'
+neoForge.version = "26.4.0.24-beta"
+version = '2.11.2'
 group = 'dev.gigaherz.sewingkit'
 base.archivesName = "SewingKit-${neoForge.minecraftVersion}"
 
